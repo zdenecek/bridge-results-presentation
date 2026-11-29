@@ -17,6 +17,7 @@ import RoundBoardResultsView from "../views/RoundBoardResultsView.vue";
 import PostponedSessionView from "../views/PostponedSessionView.vue";
 import PostponedSessionPairView from "../views/PostponedSessionPairView.vue";
 import TournamentCrosstablesView from "../views/TournamentCrosstablesView.vue";
+import TournamentProgressionView from "../views/TournamentProgressionView.vue";
 
 import TournamentsIndexView from "../views/index/TournamentsIndexView.vue";
 import AdminView from "../views/admin/AdminView.vue";
@@ -142,6 +143,11 @@ const routes: Array<RouteRecordRaw> = [
                 path: "crosstables",
                 name: "crosstables",
                 component: TournamentCrosstablesView,
+            },
+            {
+                path: "postupy",
+                name: "progression",
+                component: TournamentProgressionView,
             },
             {
                 path: "round/:round",

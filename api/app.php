@@ -79,12 +79,12 @@ $app->options("$prefix/auth", function (Request $request, Response $response): R
 $app->get("$prefix/tournaments", function (Request $request, Response $response, $args) use ($pdo) {
 
     try {
-        // Prepare and execute the SQL query
-        $query = "SELECT id, name, slug FROM tournaments";
-        $statement = $pdo->prepare($query);
-        $statement->execute();
-
-        // Fetch all rows as associative arrays
+        // `previous` links a cycle to the one it continues; a database without JSON functions lists without it.
+        try {
+            $statement = $pdo->query("SELECT id, name, slug, JSON_UNQUOTE(JSON_EXTRACT(data, '$.previous')) AS previous FROM tournaments");
+        } catch (PDOException $e) {
+            $statement = $pdo->query("SELECT id, name, slug FROM tournaments");
+        }
         $tournaments = $statement->fetchAll(PDO::FETCH_ASSOC);
 
         $response->getBody()->write(json_encode($tournaments));

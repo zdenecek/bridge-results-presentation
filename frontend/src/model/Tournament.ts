@@ -30,6 +30,8 @@ export type TournamentData = {
   title: string;
   /** English name for the English pages; without it a suggestion from the Czech one is shown. */
   titleEn?: string;
+  /** Slug of the cycle this one continues; its standings decide the groups here. */
+  previous?: string;
   totalRounds: number;
   td?: {
     name: string;
@@ -59,6 +61,7 @@ export class Tournament {
   type: TournamentType;
   title: string;
   titleEn?: string;
+  previous?: string;
   td?: {
     name: string;
     email?: string;
@@ -85,6 +88,7 @@ export class Tournament {
     this.type = tournamentData.type ?? TournamentType.BKP_SKUPINOVKA;
     this.title = tournamentData.title;
     this.titleEn = tournamentData.titleEn;
+    this.previous = tournamentData.previous;
     this.td = tournamentData.td;
     this.totalRounds = tournamentData.totalRounds;
     this.groups = tournamentData.groups;

@@ -4,7 +4,13 @@
       <div class="results-hero">
         <router-link :to="{ name: 'home' }" class="crumb">{{ $t('common.allResults') }}</router-link>
         <h1>{{ shownTitle }}</h1>
-        <p v-if="status" class="status">{{ status }}</p>
+        <p v-if="status || cycle.previous || cycle.next" class="status">
+          <span v-if="status">{{ status }}</span>
+          <span v-if="cycle.previous" class="cycle">{{ $t('tournament.continuesFrom') }}
+            <router-link :to="{ name: 'progression', params: { tournament: cycle.previous.slug } }">{{ cycleName(cycle.previous) }}</router-link></span>
+          <span v-if="cycle.next" class="cycle">{{ $t('tournament.continuedIn') }}
+            <router-link :to="{ name: 'tournament-results', params: { tournament: cycle.next.slug } }">{{ cycleName(cycle.next) }}</router-link></span>
+        </p>
         <nav class="tabs" :aria-label="$t('tournament.sections')">
           <router-link v-for="tab in tabs" :key="tab.name" :to="{ name: tab.name }"
                        :class="{ active: tab.section === section }" :aria-current="tab.section === section ? 'page' : undefined">
@@ -62,6 +68,7 @@ import RegistrationPromo from '@/components/RegistrationPromo.vue';
 import PromoPopup from '@/components/PromoPopup.vue';
 import { formatDate, language, t as tr } from '@/i18n';
 import { localName } from '@/i18n/names';
+import TournamentEntry from '@/model/TournamentEntry';
 
 const route = useRoute();
 let title = ref('');
@@ -71,6 +78,33 @@ let error = ref('');
 
 let tournament = ref(undefined as Tournament | undefined)
 provide('tournament', tournament);
+provide('tournamentName', title);
+
+/** The cycle this one continues and the one that continues it. */
+const cycle = ref<{ slug?: string; previous?: TournamentEntry; next?: TournamentEntry }>({});
+provide('cycle', cycle);
+
+/** The other cycle's name without the words it shares with this one: "Podzim 2026" next to "Skupinová A Zima 2026". */
+const cycleName = (entry: TournamentEntry) => {
+  const own = shownTitle.value.split(' ');
+  const words = localName(language.value, entry.name).split(' ');
+  let i = 0;
+  while (i < words.length - 1 && words[i] === own[i]) i++;
+  return words.slice(i).join(' ');
+};
+
+function loadCycle(slug: string, previous?: string) {
+  if (cycle.value.slug === slug) return;
+  cycle.value = { slug };
+  TournamentApi.getTournaments().then((list) => {
+    if (cycle.value.slug !== slug) return;
+    cycle.value = {
+      slug,
+      previous: previous ? list.find((e) => e.slug === previous) : undefined,
+      next: list.find((e) => e.previous === slug),
+    };
+  }).catch((err) => console.error(err));
+}
 
 const isPrint = computed(() => route.name === 'print-results');
 
@@ -91,6 +125,7 @@ const SECTIONS: Record<string, string> = {
   'postponed-session-pair': 'rounds',
   seatings: 'seatings',
   crosstables: 'crosstables',
+  progression: 'progression',
 };
 const section = computed(() => SECTIONS[String(route.name)] ?? 'results');
 
@@ -99,6 +134,7 @@ const tabs = computed(() => [
   { name: 'rounds-results', section: 'rounds', label: 'tournament.tabRounds' },
   ...(tournament.value?.isFinished ? [] : [{ name: 'seatings', section: 'seatings', label: 'tournament.tabSeatings' }]),
   { name: 'crosstables', section: 'crosstables', label: 'tournament.tabCrosstables' },
+  ...(cycle.value.next && tournament.value?.isFinished ? [{ name: 'progression', section: 'progression', label: 'tournament.tabProgression' }] : []),
 ]);
 
 const status = computed(() => {
@@ -121,6 +157,7 @@ function loadTournament() {
     state.value = 'loaded';
     tournament.value = new Tournament(data.data);
     title.value = data.name;
+    loadCycle(data.slug, tournament.value.previous);
   }).catch((err) => {
     console.debug('Error loading tournament');
     console.error(err);
