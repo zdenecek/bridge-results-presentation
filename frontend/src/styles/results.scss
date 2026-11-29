@@ -112,6 +112,26 @@
   font-size: 0.9375rem;
 }
 
+.results-hero .status .cycle::before {
+  content: " · ";
+}
+
+.results-hero .status span:first-child.cycle::before {
+  content: none;
+}
+
+.results-hero .status a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 3px;
+}
+
+.results-hero .status a:hover {
+  color: white;
+  text-decoration-color: white;
+}
+
 .results-hero .tabs {
   display: flex;
   gap: 4px;

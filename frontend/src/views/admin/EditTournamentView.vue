@@ -15,6 +15,12 @@
       <label>Název turnaje <input v-model="title" type="text" required size="40"></label>
       <label>Anglicky <input v-model="titleEn" type="text" size="36" :placeholder="suggestEnglish(title)"></label>
       <label>Adresa (slug) <input v-model="slug" type="text" required size="30"></label>
+      <label>Navazuje na
+        <select v-model="previous">
+          <option value="">nic</option>
+          <option v-for="t in otherTournaments" :key="t.slug" :value="t.slug">{{ t.name }}</option>
+        </select>
+      </label>
       <label class="check"><input v-model="rankByAverage" type="checkbox"> Pořadí podle průměru místo VP</label>
     </div>
 
@@ -30,18 +36,22 @@
 
 <script setup lang="ts">
 import TournamentApi from '@/api/TournamentApi';
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
 import TournamentDataEditor from '@/views/admin/TournamentDataEditor.vue';
 import { Tournament, TournamentData } from '@/model/Tournament';
 import { adminKey } from '@/utils/adminKey';
 import { suggestEnglish } from '@/i18n/names';
+import TournamentEntry from '@/model/TournamentEntry';
 
 const title = ref("");
 const titleEn = ref("");
 const slug = ref("");
 const rankByAverage = ref(false);
+const previous = ref("");
+const tournaments = ref<TournamentEntry[]>([]);
+const otherTournaments = computed(() => tournaments.value.filter((t) => t.slug !== slug.value).reverse());
 const initialData = ref({});
 const dataToSend = ref({});
 const saving = ref(false);
@@ -61,6 +71,7 @@ onMounted(() => {
     titleEn.value = (tournament.data as { titleEn?: string }).titleEn ?? "";
     slug.value = tournament.slug;
     rankByAverage.value = (tournament.data as TournamentData).settings?.rankByAverage ?? false;
+    previous.value = (tournament.data as TournamentData).previous ?? "";
     initialData.value = tournament.data;
     dataToSend.value = tournament.data;
   }).catch((e) => {
@@ -68,6 +79,7 @@ onMounted(() => {
     message.value = 'Turnaj se nepodařilo načíst';
     isError.value = true;
   });
+  TournamentApi.getTournaments().then((list) => tournaments.value = list).catch((e) => console.error(e));
 });
 
 function submit() {
@@ -78,6 +90,7 @@ function submit() {
   const data = {
     ...current,
     titleEn: titleEn.value.trim() || undefined,
+    previous: previous.value || undefined,
     settings: Object.values(settings).some((v) => v !== undefined) ? settings : undefined,
   };
   TournamentApi.updateTournament(id, title.value, slug.value, data, adminKey.value).then(() => {
