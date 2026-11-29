@@ -160,6 +160,7 @@ const en: Messages = {
         seatingsTitle: "Table assignments for round {n}",
         seatingsTitleDate: "Table assignments for round {n}, {date}",
         crossUnscheduled: "These pairs do not play each other, only {n} rounds are played",
+        crossMatch: "Round {n} against {pair}",
         backStandings: "‹ Standings",
         backRound: "‹ Round {n} results",
         pairInRound: "{pair} in round {n}",

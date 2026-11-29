@@ -66,6 +66,22 @@ const unscheduled = computed(() => {
   return group.players.map(p => group.players.map(p2 => p !== p2 && !meets.has(`${p}-${p2}`)));
 });
 
+/** The round two pairs of the group meet in, from the movement, so a match not yet played still has it. */
+const meetRound = computed(() => {
+  const rounds = new Map<string, number>();
+  props.tournament.rotations.forEach((rotation, round) => Object.values(rotation).forEach(({ ns, ew }) => {
+    rounds.set(`${ns}-${ew}`, round);
+    rounds.set(`${ew}-${ns}`, round);
+  }));
+  return group.players.map(p => group.players.map(p2 => results.value[group.players.indexOf(p)]?.[group.players.indexOf(p2)]?.round
+    ?? rounds.get(`${p}-${p2}`)));
+});
+
+const isPlayed = (i: number, i2: number) => {
+  const result = results.value[i]?.[i2];
+  return !!result && result.tableResult.status !== 'not-played';
+};
+
 const pairResults = computed(() => props.tournament.getPairResults());
 
 const hasAdjusts = computed(() => {
@@ -95,8 +111,9 @@ const followed = useFollowed(() => props.tournament);
             <td v-for="player2, i2 in group.players" :key="player2"
                 class="col-vp"
                 :class="{ empty: player === player2, unscheduled: unscheduled?.[i]?.[i2], missing: (results[i]?.[i2]?.round ?? 100) <= tournament.standing && results[i]?.[i2]?.tableResult.status === 'not-played' && !tournament.isFinished }"
-                :title="player === player2 ? '' : unscheduled?.[i]?.[i2] ? $t('tournament.crossUnscheduled', { n: tournament.totalRounds }) : ((results[i]?.[i2]?.round.toString() ?? '?') + '. kolo proti ' + tournament.getPair(player2)?.title)">
-              <template v-if="player !== player2 && results[i]?.[i2] && results[i]?.[i2]?.tableResult.status !== 'not-played'">
+                :title="player === player2 ? '' : unscheduled?.[i]?.[i2] ? $t('tournament.crossUnscheduled', { n: tournament.totalRounds })
+                  : $t('tournament.crossMatch', { n: meetRound[i]?.[i2] ?? '?', pair: tournament.getPair(player2)?.title ?? '' })">
+              <template v-if="player !== player2 && isPlayed(i, i2)">
                 <router-link v-if="results[i]?.[i2]?.status === 'played'"
                              :to="{ name: 'round-pair-results', params: { round: results[i]?.[i2]?.round, pair: player } }">
                   {{ results[i]?.[i2]?.vps }}
@@ -132,9 +149,9 @@ const followed = useFollowed(() => props.tournament);
             >{{  pairResults.get(player)?.hasAdjusts ? pairResults.get(player)?.vpAdjustment.toFixed(2) : "" }}
 
             </td>
-            <td>{{ pairResults.get(player)?.average?.toFixed(2) ?? 'N/A' }}</td>
+            <td>{{ pairResults.get(player)?.average?.toFixed(2) ?? '–' }}</td>
             <td>{{ pairResults.get(player)?.vp.toFixed(2) }}</td>
-            <td>{{ pairResults.get(player)?.rank }}</td>
+            <td class="rank">{{ pairResults.get(player)?.matchCount ? pairResults.get(player)?.rank : '–' }}</td>
           </tr>
 
         </table>

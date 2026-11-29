@@ -158,6 +158,7 @@ const cs = {
         seatingsTitle: "Nasazení na {n}. kolo",
         seatingsTitleDate: "Nasazení na {n}. kolo, {date}",
         crossUnscheduled: "Tyto dvojice spolu nehrají, hraje se jen {n} kol",
+        crossMatch: "{n}. kolo proti {pair}",
         backStandings: "‹ Celkové výsledky",
         backRound: "‹ Výsledky {n}. kola",
         pairInRound: "{pair} v {n}. kole",
