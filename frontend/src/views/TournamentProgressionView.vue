@@ -1,9 +1,13 @@
 <template>
   <section v-if="progression" class="progression-page">
-    <h2 class="page-title">{{ $t('tournament.progressionNext', { name: progression.nextName }) }}</h2>
+    <i18n-t keypath="tournament.progressionNext" tag="h2" class="page-title">
+      <template #name>
+        <router-link :to="{ name: 'tournament-results', params: { tournament: progression.nextSlug } }">{{ progression.nextName }}</router-link>
+      </template>
+    </i18n-t>
     <p class="page-lead">{{ $t('tournament.progressionLead') }}</p>
     <GroupProgression :prev="progression.prev" :next="progression.next"
-                      :prevName="progression.prevName" :nextName="progression.nextName" />
+                      :prevName="progression.prevName" :nextName="progression.nextName" :nextSlug="progression.nextSlug" />
   </section>
   <p v-else-if="noNext" class="page-lead">{{ $t('tournament.progressionNone') }}</p>
 </template>
@@ -42,6 +46,7 @@ const progression = computed(() => {
     next: loaded.value.tournament,
     prevName: localName(language.value, title.value, current.titleEn),
     nextName: localName(language.value, next.name, loaded.value.titleEn),
+    nextSlug: next.slug,
   };
 });
 </script>
