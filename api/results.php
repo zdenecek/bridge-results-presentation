@@ -378,7 +378,7 @@ function resultsPage(PDO $pdo, string $season, bool $admin = false, ?string $tod
             'bavlnka' => ['events' => resultsBavlnkaEvents($pdo, $from, $to), 'leaders' => resultsBavlnkaLeaders($pdo, $season, $today)],
             default => [],
         };
-        $node['state'] = resultsSectionState($node, resultsSeasonOf($today) === $season);
+        $node['state'] = resultsSectionState($node, resultsSeasonOf($today) === $season, $today);
         $nodes[$node['id']] = $node;
     }
 
@@ -401,16 +401,25 @@ function resultsPage(PDO $pdo, string $season, bool $admin = false, ?string $tod
     return ['season' => $season, 'seasons' => resultsSeasons($pdo), 'sections' => array_values($tree)];
 }
 
+/** A cycle counts as running this many days before its first round, so its table assignments are at hand. */
+const RESULTS_RUNNING_BEFORE_DAYS = 7;
+
 /**
  * Whether a section is being played now, is over, or has not started, so the page of the season being
  * played can show what is running first. Bavlnka runs all season; a group follows its sections.
  */
-function resultsSectionState(array $node, bool $currentSeason): string
+function resultsSectionState(array $node, bool $currentSeason, ?string $today = null): string
 {
     switch ($node['kind']) {
         case 'tournament':
             $t = $node['tournament'];
-            return !$t || !$t['played'] ? 'upcoming' : ($t['played'] >= $t['rounds'] ? 'done' : 'running');
+            if (!$t) return 'upcoming';
+            if (!$t['played']) {
+                $first = $t['firstRound'] ?? null;
+                $soon = date('Y-m-d', strtotime(($today ?? date('Y-m-d')) . ' +' . RESULTS_RUNNING_BEFORE_DAYS . ' days'));
+                return $first !== null && $first <= $soon ? 'running' : 'upcoming';
+            }
+            return $t['played'] >= $t['rounds'] ? 'done' : 'running';
         case 'prebor':
             $p = $node['prebor'];
             if ($p && $p['liveRound']) return 'running';
@@ -442,8 +451,10 @@ function resultsTournamentSummary(PDO $pdo, ?string $slug): ?array
     foreach ($data['rounds'] ?? [] as $number => $round) {
         if (!empty($round['boardResults'])) $played = max($played, (int) $number);
     }
+    $first = $data['rounds']['1']['date'] ?? null;
     return ['id' => (int) $row['id'], 'name' => $row['name'], 'slug' => $row['slug'],
-        'played' => $played, 'rounds' => (int) ($data['totalRounds'] ?? 0)];
+        'played' => $played, 'rounds' => (int) ($data['totalRounds'] ?? 0),
+        'firstRound' => is_string($first) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $first) ? $first : null];
 }
 
 function resultsPreborSummary(PDO $pdo, ?string $slug): ?array

@@ -35,6 +35,15 @@ function rejected(callable $action): bool
 check('season starts in September', [resultsSeasonOf('2026-09-01'), resultsSeasonOf('2027-08-31'), resultsSeasonOf('2026-08-31')],
     ['2026-27', '2026-27', '2025-26']);
 
+$cycle = fn(int $played, ?string $first) => ['kind' => 'tournament', 'tournament' => ['played' => $played, 'rounds' => 5, 'firstRound' => $first]];
+check('cycle runs a week before its first round', [
+    resultsSectionState($cycle(0, '2026-11-30'), true, '2026-11-23'),
+    resultsSectionState($cycle(0, '2026-11-30'), true, '2026-11-22'),
+    resultsSectionState($cycle(0, null), true, '2026-11-29'),
+    resultsSectionState($cycle(2, '2026-11-30'), true, '2026-12-20'),
+    resultsSectionState($cycle(5, '2026-11-30'), true, '2027-02-02'),
+], ['running', 'upcoming', 'upcoming', 'running', 'done']);
+
 $web = [
     'https://vysledky.bkpraha.cz/prezentace/2026/prazska-bridzova-liga/' => fixture('results/pbl-page.html'),
     'https://vysledky.bkpraha.cz/prezentace/2026/prazska-bridzova-liga/results.json.gz' => fixture('results/pbl-results.json.gz'),
