@@ -208,6 +208,7 @@
   width: 2.5em;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .results-page .table td.col-name {
