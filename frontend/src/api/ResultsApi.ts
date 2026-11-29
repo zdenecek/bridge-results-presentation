@@ -46,7 +46,7 @@ export interface ResultsSection {
     /** Being played now, over, or not started yet. */
     state: "running" | "done" | "upcoming";
     events?: ResultsEvent[];
-    tournament?: { id: number; name: string; slug: string; played: number; rounds: number } | null;
+    tournament?: { id: number; name: string; slug: string; played: number; rounds: number; firstRound?: string | null } | null;
     prebor?: ResultsPreborSummary | null;
     leaders?: { updated: string | null; players: (ResultsPlayer & { rank: number; points: number })[] } | null;
 }
