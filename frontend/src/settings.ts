@@ -13,11 +13,13 @@ export interface Settings {
     /** ČBS number of the player followed in every skupinovka. */
     followPlayer: string;
     showHcp: boolean;
+    /** The double dummy table and the minimax beside each deal. */
+    showDd: boolean;
     resultsOrder: ResultsOrder;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, resultsOrder: "score" };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score" };
 }
 
 function read(): Settings {
