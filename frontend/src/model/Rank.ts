@@ -17,7 +17,7 @@ export class Rank {
         if (this.count === 1) {
             return this.rank.toString() + ".";
         } else {
-            return `${this.rank}. - ${this.rank + this.count - 1}.`;
+            return `${this.rank}.–${this.rank + this.count - 1}.`;
         }
     }
 }

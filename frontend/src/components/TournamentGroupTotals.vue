@@ -64,7 +64,7 @@ const followed = useFollowed(() => props.tournament);
         <th v-if="!tournament.isFinished && showMatches" class="num">{{ $t('common.matches') }}</th>
       </tr>
       <tr v-for="result in results" :key="result.pair" :class="{ followed: followed(result.pair) }">
-        <td class="col-rank rank">{{ result.rank }}</td>
+        <td class="col-rank rank">{{ result.matchCount ? result.rank : '–' }}</td>
         <td class="col-name" :class="{ 'followed-name': followed(result.pair) }">
           <div class="flex gap-small justify-center align-center gap-none">
 
