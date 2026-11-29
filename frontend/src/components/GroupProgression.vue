@@ -5,7 +5,7 @@ import { PairNumber } from '@/model/modelTypes';
 import { computeProgression, formatPlaces, MoveKind, PairMove } from '@/utils/progression';
 import { t } from '@/i18n';
 
-const props = defineProps<{ prev: Tournament; next: Tournament; prevName?: string; nextName?: string }>();
+const props = defineProps<{ prev: Tournament; next: Tournament; prevName?: string; nextName?: string; nextSlug?: string }>();
 
 const progression = computed(() => computeProgression(props.prev, props.next));
 
@@ -138,10 +138,18 @@ watch([wide, progression, flowEl], () => nextTick(() => {
   measure();
 }));
 
+const ICONS: Record<MoveKind, string> = {
+  up: 'M8 13V3M4 7l4-4 4 4',
+  down: 'M8 3v10M4 9l4 4 4-4',
+  side: 'M3 8h10M9 4l4 4-4 4',
+  stay: 'M4 6h8M4 10h8',
+  left: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
+};
+
 function chip(kind: MoveKind, to?: string): string {
   if (kind === 'stay') return t('tournament.moveStay');
   if (kind === 'left' || !to) return t('tournament.moveLeft');
-  return `${kind === 'up' ? '↑' : kind === 'down' ? '↓' : '→'} ${to}`;
+  return to;
 }
 </script>
 
@@ -172,9 +180,10 @@ function chip(kind: MoveKind, to?: string): string {
     </svg>
 
     <p class="legend">
-      <span class="up">↑ {{ $t('tournament.legendUp') }}</span>
-      <span class="down">↓ {{ $t('tournament.legendDown') }}</span>
-      <span class="side">→ {{ $t('tournament.legendSide') }}</span>
+      <span class="up"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS['up']" /></svg> {{ $t('tournament.legendUp') }}</span>
+      <span class="down"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS['down']" /></svg> {{ $t('tournament.legendDown') }}</span>
+      <span class="side"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS['side']" /></svg> {{ $t('tournament.legendSide') }}</span>
+      <span class="stay"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS['stay']" /></svg> {{ $t('tournament.moveStay') }}</span>
       <span>{{ $t('tournament.legendPlace') }}</span>
     </p>
 
@@ -188,7 +197,7 @@ function chip(kind: MoveKind, to?: string): string {
                 :class="{ lit: hovered === move.pair }" @mouseenter="hovered = move.pair">
               <span class="place">{{ move.rank }}</span>
               <span class="pair">{{ move.title }}</span>
-              <span v-if="move.kind === 'left'" class="chip">{{ $t('tournament.moveLeft') }}</span>
+              <span class="mark" :class="move.kind" :title="chip(move.kind, move.to)"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS[move.kind]" /></svg></span>
             </li>
           </ol>
         </section>
@@ -205,7 +214,10 @@ function chip(kind: MoveKind, to?: string): string {
               :marker-end="`url(#flow-arrow-${line.kind})`" />
       </svg>
       <div class="flow-col">
-        <h3 v-if="nextName" class="flow-head">{{ nextName }}</h3>
+        <h3 v-if="nextName" class="flow-head">
+          <router-link v-if="nextSlug" :to="{ name: 'tournament-results', params: { tournament: nextSlug } }">{{ nextName }}</router-link>
+          <template v-else>{{ nextName }}</template>
+        </h3>
         <section v-for="group in nextGroups" :key="group.name" class="card table-card">
           <h3>{{ $t('tournament.group', { name: group.name }) }}</h3>
           <ol class="moves">
@@ -213,6 +225,7 @@ function chip(kind: MoveKind, to?: string): string {
                 :class="{ lit: pair.from && hovered === pair.from.pair }" @mouseenter="hovered = pair.from?.pair">
               <span class="pair">{{ pair.title }}</span>
               <span class="origin" :class="pair.from?.kind">
+                <svg v-if="pair.from" class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS[pair.from.kind]" /></svg>
                 {{ pair.from ? $t('tournament.fromPlace', { group: pair.from.from, place: pair.from.rank }) : $t('tournament.newPair') }}
               </span>
             </li>
@@ -229,7 +242,7 @@ function chip(kind: MoveKind, to?: string): string {
             <li v-for="move in group.moves" :key="move.pair">
               <span class="place">{{ move.rank }}</span>
               <span class="pair">{{ move.title }}</span>
-              <span class="chip" :class="move.kind">{{ chip(move.kind, move.to) }}</span>
+              <span class="chip" :class="move.kind"><svg class="move-icon" viewBox="0 0 16 16" aria-hidden="true"><path :d="ICONS[move.kind]" /></svg>{{ chip(move.kind, move.to) }}</span>
             </li>
           </ol>
         </section>
@@ -317,6 +330,38 @@ function chip(kind: MoveKind, to?: string): string {
   flex: 1 1 auto;
   min-width: 0;
 }
+
+.move-icon {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  vertical-align: -0.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chip .move-icon {
+  margin-right: 4px;
+}
+
+.mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--ink-muted);
+}
+
+.mark.up { color: #1a881a; }
+.mark.down { color: #c0392b; }
+.mark.side { color: #2f6fb3; }
+
+.origin .move-icon {
+  margin-right: 3px;
+}
+
+.legend .stay { color: var(--ink-muted); font-weight: 600; }
 
 .chip {
   flex: 0 0 auto;
