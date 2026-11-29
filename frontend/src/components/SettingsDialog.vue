@@ -44,6 +44,10 @@
           <input v-model="settings.showHcp" type="checkbox">
           <span>{{ $t('settings.showHcp') }}</span>
         </label>
+        <label class="check">
+          <input v-model="settings.showDd" type="checkbox">
+          <span>{{ $t('settings.showDd') }}</span>
+        </label>
         <div class="field">
           <span>{{ $t('settings.order') }}</span>
           <div class="segmented" role="radiogroup">

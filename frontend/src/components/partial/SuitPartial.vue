@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-
+import { computed } from 'vue';
 
 const props = defineProps({
   suit: {
@@ -15,7 +15,7 @@ const props = defineProps({
 })
 
 
-const suitStr = (() => {
+const suitStr = computed(() => {
   switch (props.suit) {
     case 'S': return '♠';
     case 'H': return '♥';
@@ -24,7 +24,7 @@ const suitStr = (() => {
     case 'N': return 'NT';
     default: return props.suit;
   }
-})();
+});
 
 </script>
 
