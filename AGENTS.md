@@ -69,10 +69,11 @@ Dvě pasti:
 - `data` posílej jako **objekt**, ne jako JSON řetězec. PHP dělá
   `json_encode($data['data'])`, takže z řetězce vznikne dvojitě zakódovaný JSON
   a frontend ho pak nepřečte.
-- GET turnaje má `Cache-Control: max-age=540`. Po zápisu ověřuj s parametrem
-  navíc (`?cb=…`), jinak devět minut čteš starou verzi. Frontend to dělá sám:
-  editor turnaje načítá vždy čerstvě a prohlížeč, ze kterého se 10 minut zpátky
-  ukládalo, přidává `?cb=` ke každému načtení turnaje.
+- GET turnaje má `Cache-Control: no-cache` a `ETag` (md5 odpovědi): prohlížeč si
+  kopii nechá, ale pokaždé se zeptá, jestli se změnila, a nezměněný turnaj dostane
+  jako krátkou 304. Nové výsledky tak hráči vidí hned po obnovení stránky. Apache
+  k ETagu komprimované odpovědi přidává `-gzip`, `etagMatches` v `api/http.php`
+  ho při porovnání ignoruje.
 
 ## Datový model turnaje
 

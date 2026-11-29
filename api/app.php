@@ -15,6 +15,7 @@ require_once __DIR__ . '/results.php';
 require_once __DIR__ . '/results_import.php';
 require_once __DIR__ . '/banner.php';
 require_once __DIR__ . '/promo.php';
+require_once __DIR__ . '/http.php';
 $app = AppFactory::create();
 $config = include(__DIR__ . '/config.php');
 
@@ -194,9 +195,17 @@ $app->get("$prefix/tournament/{slug}", function (Request $request, Response $res
 
         $data = $statement->fetch(PDO::FETCH_ASSOC);
         $data['data'] = json_decode($data['data']);
+        $body = json_encode($data);
 
-        $response->getBody()->write(json_encode($data));
-        return $response->withStatus(200); // Created status code
+        // Browsers keep their copy but ask each time whether it changed; an unchanged tournament is a short 304.
+        $etag = '"' . md5($body) . '"';
+        $response = $response->withHeader('ETag', $etag);
+        if (etagMatches($request->getHeaderLine('If-None-Match'), $etag)) {
+            return $response->withStatus(304);
+        }
+
+        $response->getBody()->write($body);
+        return $response->withStatus(200);
     } catch (PDOException $e) {
         $response->getBody()->write('Error: ' . $e->getMessage());
         return $response->withStatus(500); // Internal Server Error status code
@@ -612,9 +621,9 @@ $app->add(function ($request, $handler) {
     $routeName = $route->getName();
     $method = $request->getMethod();
 
-    $value = $method === 'GET' && $routeName === 'tournament' ? 540 : 0;
+    $cache = $method === 'GET' && $routeName === 'tournament' ? 'no-cache' : 'max-age=0';
 
-    return $response->withHeader('Cache-Control', "max-age=".$value);
+    return $response->withHeader('Cache-Control', $cache);
 
 });
 
