@@ -62,20 +62,6 @@ function nextDay(day: string): string {
     return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10).replace(/-/g, "");
 }
 
-/**
- * Opens one event prefilled in Google Calendar; on Android it goes to the Calendar app,
- * which cannot import an .ics file.
- */
-export function googleCalendarUrl(event: CalendarEvent): string {
-    const dates = "day" in event
-        ? `${event.day.replace(/-/g, "")}/${nextDay(event.day)}`
-        : `${utcStamp(event.start)}/${utcStamp(event.end)}`;
-    const params = new URLSearchParams({ action: "TEMPLATE", text: event.summary, dates });
-    if (event.description) params.set("details", event.description);
-    if (event.location) params.set("location", event.location);
-    return `https://calendar.google.com/calendar/render?${params}`;
-}
-
 export function buildCalendar(events: CalendarEvent[], now = new Date()): string {
     const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//BK Praha//Vysledky//CS", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
     for (const event of events) {
