@@ -264,6 +264,11 @@ Tabulky jsou široké a stránka se nesmí posouvat vodorovně:
 - pod 640 px se zmenšuje odsazení buněk, písmo a ruší se pevné `min-width`
   u sloupce se jménem páru a VP buněk
 
+Barvy se berou z proměnných v `frontend/src/styles/theme.scss`, ne natvrdo. Tmavý režim je
+`data-theme="dark"` na `<html>` (`src/theme.ts`, volba `theme` v nastavení: podle zařízení,
+světlý, tmavý; přepínač i v patičce). Admin, tisk a `/tv` jsou vždy světlé, tisk díky
+`@media screen` kolem tmavých hodnot. Pruh s barvami karet v záhlaví a patičce je tmavý v obou.
+
 ## Nasazení na produkci
 
 Push do `main`, který sáhne na `frontend/**` nebo `api/**`, spustí

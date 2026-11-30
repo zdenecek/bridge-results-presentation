@@ -57,6 +57,15 @@
             </label>
           </div>
         </div>
+        <div v-if="!lightOnly" class="field">
+          <span>{{ $t('settings.theme') }}</span>
+          <div class="segmented" role="radiogroup">
+            <label v-for="mode in THEMES" :key="mode" :class="{ on: settings.theme === mode }">
+              <input v-model="settings.theme" type="radio" name="theme" :value="mode">
+              {{ $t(`settings.theme_${mode}`) }}
+            </label>
+          </div>
+        </div>
         <div v-if="!czechOnly" class="field">
           <span>{{ $t('lang.label') }}</span>
           <div class="segmented" role="radiogroup">
@@ -89,11 +98,13 @@ import { useRoute } from 'vue-router';
 import { Tournament } from '@/model/Tournament';
 import { LANGS, language, setLanguage } from '@/i18n';
 import { followedPair, resetFollowing, setFollowedPair, settings } from '@/settings';
+import { THEMES, isLightOnly } from '@/theme';
 
 const route = useRoute();
 const tournament = inject<Ref<Tournament | undefined>>('tournament', ref(undefined));
 const tournamentKey = computed(() => String(route.params.tournament ?? ''));
 const czechOnly = computed(() => /^(admin|print)/.test(String(route.name ?? '')));
+const lightOnly = computed(() => isLightOnly(String(route.name ?? '')));
 
 const pairs = computed(() => route.params.tournament
   ? [...(tournament.value?.players.values() ?? [])].filter((p) => !p.isBye).sort((a, b) => a.id - b.id)
@@ -129,16 +140,16 @@ function onPair(event: Event) {
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid #cfd8cf;
+  border: 1px solid var(--control-border);
   border-radius: 50%;
-  background: white;
-  color: #1a881a;
+  background: var(--surface);
+  color: var(--felt);
   cursor: pointer;
 }
 
 .settings-open:hover {
-  background: #eef5ee;
-  border-color: #1a881a;
+  background: var(--surface-tint);
+  border-color: var(--felt);
 }
 
 .settings-open svg {
@@ -153,8 +164,8 @@ function onPair(event: Event) {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #e0a800;
-  border: 2px solid white;
+  background: var(--followed-edge);
+  border: 2px solid var(--surface);
 }
 
 .settings {
@@ -164,7 +175,8 @@ function onPair(event: Event) {
   border: none;
   border-radius: 16px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
-  color: #222;
+  background: var(--surface);
+  color: var(--ink);
   font-family: 'Lexend', Verdana, sans-serif;
   text-align: left;
 }
@@ -189,7 +201,7 @@ h2 {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #222;
+  color: var(--ink);
 }
 
 .close {
@@ -201,16 +213,16 @@ h2 {
   font-size: 1.6rem;
   line-height: 1;
   cursor: pointer;
-  color: #5f6661;
+  color: var(--ink-muted);
 }
 
 .close:hover {
-  background: #f0f2f0;
+  background: var(--surface-muted);
 }
 
 section {
   padding: 14px 0;
-  border-top: 1px solid #e3e6e3;
+  border-top: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -226,7 +238,7 @@ h3 {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #5f6661;
+  color: var(--ink-muted);
 }
 
 .field {
@@ -241,20 +253,20 @@ input:not([type]),
 input[inputmode] {
   width: 100%;
   padding: 9px 10px;
-  border: 1px solid #cfd8cf;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   font: inherit;
-  background: white;
+  background: var(--surface);
 }
 
 select:focus,
 input:focus {
-  outline: 2px solid #1a881a;
+  outline: 2px solid var(--felt);
   outline-offset: 0;
 }
 
 .hint {
-  color: #5f6661;
+  color: var(--ink-muted);
   font-size: 0.8125rem;
 }
 
@@ -273,12 +285,12 @@ input:focus {
 .check input {
   width: 18px;
   height: 18px;
-  accent-color: #1a881a;
+  accent-color: var(--felt);
 }
 
 .segmented {
   display: flex;
-  border: 1px solid #cfd8cf;
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -292,11 +304,11 @@ input:focus {
 }
 
 .segmented label + label {
-  border-left: 1px solid #cfd8cf;
+  border-left: 1px solid var(--control-border);
 }
 
 .segmented label.on {
-  background: #1a881a;
+  background: var(--felt-fill);
   color: white;
   font-weight: 600;
 }
@@ -308,7 +320,7 @@ input:focus {
 }
 
 .segmented label:has(input:focus-visible) {
-  outline: 2px solid #0e5a1b;
+  outline: 2px solid var(--felt-deep);
   outline-offset: -3px;
 }
 
@@ -317,7 +329,7 @@ input:focus {
   padding: 0;
   border: none;
   background: none;
-  color: #b3261e;
+  color: var(--danger);
   font: inherit;
   font-size: 0.875rem;
   text-decoration: underline;
@@ -326,7 +338,7 @@ input:focus {
 }
 
 .link-button:disabled {
-  color: #9aa09b;
+  color: var(--faint);
   text-decoration: none;
   cursor: default;
 }
@@ -338,6 +350,6 @@ input:focus {
 }
 
 .report a {
-  color: #1a881a;
+  color: var(--felt);
 }
 </style>

@@ -71,7 +71,7 @@ function shortDate(date: string): string {
 }
 
 .event.linked:hover {
-  background: #f2f5f2;
+  background: var(--surface-muted);
 }
 
 .event.linked:hover .open {
@@ -116,6 +116,6 @@ function shortDate(date: string): string {
   width: 14px;
   height: 14px;
   margin-top: 5px;
-  color: #a3aba5;
+  color: var(--faint);
 }
 </style>

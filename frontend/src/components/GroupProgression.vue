@@ -32,7 +32,7 @@ const stays = computed(() => new Map(progression.value.levels.flat().map((g) => 
   return [g.name, places.length ? t(places.length === 1 ? 'tournament.stayOne' : 'tournament.stayMany', { places: formatPlaces(places) }) : ''];
 })));
 
-const COLORS: Record<MoveKind, string> = { up: '#1a881a', down: '#c0392b', side: '#2f6fb3', stay: '#5f6661', left: '#5f6661' };
+const COLORS: Record<MoveKind, string> = { up: 'var(--felt)', down: 'var(--danger)', side: 'var(--info)', stay: 'var(--ink-muted)', left: 'var(--ink-muted)' };
 
 function clip(dx: number, dy: number): number {
   const hw = BOX_W / 2 + GAP;
@@ -159,17 +159,17 @@ function chip(kind: MoveKind, to?: string): string {
       <defs>
         <marker v-for="kind in ['up', 'down', 'side']" :id="`progression-arrow-${kind}`" :key="kind"
                 viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" :fill="COLORS[kind as MoveKind]" />
+          <path d="M0 0 L10 5 L0 10 z" :style="{ fill: COLORS[kind as MoveKind] }" />
         </marker>
       </defs>
       <g v-for="arrow in arrows" :key="arrow.key">
-        <line :x1="arrow.x1" :y1="arrow.y1" :x2="arrow.x2" :y2="arrow.y2" :stroke="arrow.color"
+        <line :x1="arrow.x1" :y1="arrow.y1" :x2="arrow.x2" :y2="arrow.y2" :style="{ stroke: arrow.color }"
               stroke-width="2" :marker-end="`url(#progression-arrow-${arrow.kind})`" />
       </g>
       <g v-for="arrow in arrows" :key="arrow.key + '-label'">
         <rect :x="arrow.lx - arrow.lw / 2" :y="arrow.ly - 11" :width="arrow.lw" height="22" rx="11"
-              fill="white" :stroke="arrow.color" stroke-width="1.5" />
-        <text :x="arrow.lx" :y="arrow.ly + 4.5" text-anchor="middle" class="label" :fill="arrow.color">{{ arrow.label }}</text>
+              :style="{ fill: 'var(--surface)', stroke: arrow.color }" stroke-width="1.5" />
+        <text :x="arrow.lx" :y="arrow.ly + 4.5" text-anchor="middle" class="label" :style="{ fill: arrow.color }">{{ arrow.label }}</text>
       </g>
       <g v-for="[name, box] in boxes" :key="name">
         <rect :x="box.x - BOX_W / 2" :y="box.y - BOX_H / 2" :width="BOX_W" :height="BOX_H" rx="10"
@@ -206,10 +206,10 @@ function chip(kind: MoveKind, to?: string): string {
         <defs>
           <marker v-for="kind in ['up', 'down', 'side', 'stay']" :id="`flow-arrow-${kind}`" :key="kind"
                   viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-            <path d="M0 0 L10 5 L0 10 z" :fill="COLORS[kind as MoveKind]" />
+            <path d="M0 0 L10 5 L0 10 z" :style="{ fill: COLORS[kind as MoveKind] }" />
           </marker>
         </defs>
-        <path v-for="line in lines" :key="line.key" :d="line.d" fill="none" :stroke="line.color"
+        <path v-for="line in lines" :key="line.key" :d="line.d" fill="none" :style="{ stroke: line.color }"
               :class="['flow-line', line.kind, { dim: hovered !== undefined && hovered !== line.key, lit: hovered === line.key }]"
               :marker-end="`url(#flow-arrow-${line.kind})`" />
       </svg>
@@ -266,8 +266,8 @@ function chip(kind: MoveKind, to?: string): string {
 }
 
 .box {
-  fill: white;
-  stroke: #c4cbc5;
+  fill: var(--surface);
+  stroke: var(--control-border);
   stroke-width: 1.5;
 }
 
@@ -297,9 +297,9 @@ function chip(kind: MoveKind, to?: string): string {
   font-size: 0.875rem;
 }
 
-.legend .up { color: #1a881a; font-weight: 600; }
-.legend .down { color: #c0392b; font-weight: 600; }
-.legend .side { color: #2f6fb3; font-weight: 600; }
+.legend .up { color: var(--felt); font-weight: 600; }
+.legend .down { color: var(--danger); font-weight: 600; }
+.legend .side { color: var(--info); font-weight: 600; }
 
 .moves {
   list-style: none;
@@ -353,9 +353,9 @@ function chip(kind: MoveKind, to?: string): string {
   color: var(--ink-muted);
 }
 
-.mark.up { color: #1a881a; }
-.mark.down { color: #c0392b; }
-.mark.side { color: #2f6fb3; }
+.mark.up { color: var(--felt); }
+.mark.down { color: var(--danger); }
+.mark.side { color: var(--info); }
 
 .origin .move-icon {
   margin-right: 3px;
@@ -371,12 +371,15 @@ function chip(kind: MoveKind, to?: string): string {
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink-muted);
-  background: #f1f3f1;
+  background: var(--surface-muted);
 }
 
-.chip.up { color: #1a881a; background: #e6f4e6; }
-.chip.down { color: #c0392b; background: #fbeae8; }
-.chip.side { color: #2f6fb3; background: #e8f0f9; }
+.chip.up,
+.chip.down,
+.chip.side { background: color-mix(in srgb, currentColor 12%, transparent); }
+.chip.up { color: var(--felt); }
+.chip.down { color: var(--danger); }
+.chip.side { color: var(--info); }
 
 .flow {
   display: grid;
@@ -439,9 +442,9 @@ function chip(kind: MoveKind, to?: string): string {
   white-space: nowrap;
 }
 
-.origin.up { color: #1a881a; font-weight: 600; }
-.origin.down { color: #c0392b; font-weight: 600; }
-.origin.side { color: #2f6fb3; font-weight: 600; }
+.origin.up { color: var(--felt); font-weight: 600; }
+.origin.down { color: var(--danger); font-weight: 600; }
+.origin.side { color: var(--info); font-weight: 600; }
 
 .newcomers {
   margin: 12px 0 0;

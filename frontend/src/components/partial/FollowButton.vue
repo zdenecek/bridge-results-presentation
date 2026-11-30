@@ -19,10 +19,10 @@ defineEmits<{ toggle: [] }>();
   align-items: center;
   gap: 6px;
   padding: 5px 12px 5px 9px;
-  border: 1px solid #cfd8cf;
+  border: 1px solid var(--control-border);
   border-radius: 999px;
-  background: white;
-  color: var(--felt, #1a881a);
+  background: var(--surface);
+  color: var(--felt);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -31,14 +31,14 @@ defineEmits<{ toggle: [] }>();
 }
 
 .follow-button:hover {
-  border-color: var(--felt, #1a881a);
-  background: #eef5ee;
+  border-color: var(--felt);
+  background: var(--surface-tint);
 }
 
 .follow-button.on {
-  background: var(--followed, #fff4c2);
-  border-color: var(--followed-edge, #e0a800);
-  color: #6b4e00;
+  background: var(--followed);
+  border-color: var(--followed-edge);
+  color: var(--followed-ink);
 }
 
 .follow-button svg {

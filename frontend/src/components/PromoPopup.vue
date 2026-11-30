@@ -78,10 +78,10 @@ function closeOnBackdrop(event: MouseEvent) {
   width: min(460px, calc(100vw - 32px));
   padding: 28px 28px 22px;
   border: none;
-  border-top: 6px solid #1a881a;
+  border-top: 6px solid var(--felt);
   border-radius: 10px;
-  background: white;
-  color: #222;
+  background: var(--surface);
+  color: var(--ink);
   font-family: 'Lexend', Verdana, sans-serif;
   text-align: left;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
@@ -103,12 +103,12 @@ function closeOnBackdrop(event: MouseEvent) {
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #5f6661;
+  color: var(--ink-muted);
   cursor: pointer;
 }
 
 .close:hover {
-  background: #eef1ee;
+  background: var(--page);
 }
 
 .close svg {
@@ -120,7 +120,7 @@ function closeOnBackdrop(event: MouseEvent) {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: #1a881a;
+  color: var(--felt);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -129,7 +129,7 @@ function closeOnBackdrop(event: MouseEvent) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1a881a;
+  background: var(--felt-fill);
   animation: pulse 2s infinite;
 }
 
@@ -141,7 +141,7 @@ function closeOnBackdrop(event: MouseEvent) {
 
 h2 {
   margin: 6px 36px 8px 0;
-  color: #1a881a;
+  color: var(--felt);
   font-size: 1.625rem;
   line-height: 1.2;
 }
@@ -155,7 +155,7 @@ h2 {
 .facts,
 .deadline {
   margin: 6px 0 0;
-  color: #5f6661;
+  color: var(--ink-muted);
   font-size: 0.9375rem;
 }
 
@@ -177,27 +177,27 @@ h2 {
   min-height: 46px;
   padding: 0 26px;
   border-radius: 6px;
-  background: #1a881a;
+  background: var(--felt-fill);
   color: white;
   font-weight: 600;
   text-decoration: none;
 }
 
 .cta:hover {
-  background: #0e5a1b;
+  background: var(--felt-fill-hover);
 }
 
 .later {
   padding: 8px 4px;
   border: none;
   background: none;
-  color: #5f6661;
+  color: var(--ink-muted);
   font: inherit;
   cursor: pointer;
 }
 
 .later:hover {
-  color: #222;
+  color: var(--ink);
   text-decoration: underline;
 }
 

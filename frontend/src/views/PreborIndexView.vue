@@ -43,7 +43,7 @@ PreborApi.getCompetitions().then((data) => {
 
 <style scoped>
 .note {
-  color: #666;
+  color: var(--ink-muted);
 }
 
 ul {

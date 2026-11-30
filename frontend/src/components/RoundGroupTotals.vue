@@ -97,7 +97,7 @@ function score(result: TableRoundResult, key: 'imp_ns' | 'imp_ew' | 'vp_ns' | 'v
   margin: 14px 8px 4px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ink-muted, #666);
+  color: var(--ink-muted);
 }
 
 .sub:first-child {
@@ -145,7 +145,7 @@ function score(result: TableRoundResult, key: 'imp_ns' | 'imp_ew' | 'vp_ns' | 'v
     content: '–';
     grid-column: 2;
     grid-row: 1;
-    color: var(--ink-muted, #666);
+    color: var(--ink-muted);
   }
 
   .scores {
@@ -157,13 +157,13 @@ function score(result: TableRoundResult, key: 'imp_ns' | 'imp_ew' | 'vp_ns' | 'v
   .scores > span + span::before {
     content: ':';
     padding: 0 4px;
-    color: var(--ink-muted, #666);
+    color: var(--ink-muted);
     font-weight: 400;
   }
 }
 
 .empty {
   margin: 0 8px 8px;
-  color: var(--ink-muted, #666);
+  color: var(--ink-muted);
 }
 </style>

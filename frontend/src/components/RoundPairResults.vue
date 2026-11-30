@@ -238,7 +238,7 @@ function open(deal: number) {
 }
 
 .table tr.selected td {
-  background: #e8f3e8;
+  background: var(--surface-tint);
 }
 
 .table .muted {

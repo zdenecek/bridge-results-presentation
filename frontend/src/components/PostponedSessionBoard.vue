@@ -95,7 +95,7 @@ const followed = useFollowed(() => props.tournament);
 
 <style scoped>
 .jack {
-  color: #777;
+  color: var(--ink-muted);
 }
 
 .lead {

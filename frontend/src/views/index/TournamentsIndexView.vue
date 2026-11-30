@@ -87,7 +87,7 @@ TournamentApi.getTournaments().then((data) => {
 
 <style scoped>
 .note {
-  color: #666;
+  color: var(--ink-muted);
 }
 
 .years {
@@ -116,7 +116,7 @@ TournamentApi.getTournaments().then((data) => {
 }
 
 .year a:hover {
-  background-color: #eef5ee;
+  background-color: var(--surface-tint);
 }
 
 @media (max-width: 640px) {
@@ -127,7 +127,7 @@ TournamentApi.getTournaments().then((data) => {
 
   .year a {
     padding: 11px 10px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--rule);
     border-radius: 0;
   }
 

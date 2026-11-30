@@ -173,7 +173,7 @@ function formatScore(score: number): string {
   align-items: center;
   gap: 4px 16px;
   margin: 0;
-  background: #fff4e0;
+  background: var(--warm);
   font-weight: 600;
 }
 
@@ -196,7 +196,7 @@ function formatScore(score: number): string {
 
 .table td.dropped,
 .table td.dropped a {
-  color: #a3aaa4;
+  color: var(--faint);
   text-decoration: line-through;
 }
 
@@ -241,12 +241,12 @@ function formatScore(score: number): string {
 .rounds a.round-score {
   color: var(--felt);
   text-decoration: underline;
-  text-decoration-color: rgba(26, 136, 26, 0.4);
+  text-decoration-color: var(--felt-line);
   text-underline-offset: 3px;
 }
 
 .rounds li.dropped .round-score {
-  color: #a3aaa4;
+  color: var(--faint);
   font-weight: 500;
   text-decoration: line-through;
 }
