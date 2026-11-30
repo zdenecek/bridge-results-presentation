@@ -337,6 +337,7 @@ function pick(declarer: Seat, strain: Strain) {
   font-size: 1.05em;
   padding: 2px 4px;
   border-radius: 6px;
+  box-sizing: content-box;
   width: calc(19px + var(--n) * var(--slot));
 }
 
