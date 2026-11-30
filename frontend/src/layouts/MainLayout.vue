@@ -25,12 +25,21 @@
               {{ $t('footer.bug') }}
               <a href="mailto:zdnek.tomis@gmail.com">zdnek.tomis@gmail.com</a>
             </span>
-            <span v-if="!czechOnly" class="lang">
-              <template v-for="(lang, i) in LANGS" :key="lang">
-                <span v-if="i" aria-hidden="true"> · </span>
-                <strong v-if="language === lang" :lang="lang">{{ $t(`lang.${lang}Name`) }}</strong>
-                <a v-else href="#" :lang="lang" @click.prevent="setLanguage(lang)">{{ $t(`lang.${lang}Name`) }}</a>
-              </template>
+            <span class="prefs">
+              <span v-if="!lightOnly" class="theme" role="group" :aria-label="$t('settings.theme')">
+                <template v-for="(mode, i) in (['light', 'dark'] as const)" :key="mode">
+                  <span v-if="i" aria-hidden="true"> · </span>
+                  <strong v-if="theme === mode">{{ $t(`settings.theme_${mode}`) }}</strong>
+                  <a v-else href="#" @click.prevent="settings.theme = mode">{{ $t(`settings.theme_${mode}`) }}</a>
+                </template>
+              </span>
+              <span v-if="!czechOnly" class="lang">
+                <template v-for="(lang, i) in LANGS" :key="lang">
+                  <span v-if="i" aria-hidden="true"> · </span>
+                  <strong v-if="language === lang" :lang="lang">{{ $t(`lang.${lang}Name`) }}</strong>
+                  <a v-else href="#" :lang="lang" @click.prevent="setLanguage(lang)">{{ $t(`lang.${lang}Name`) }}</a>
+                </template>
+              </span>
             </span>
           </p>
         </div>
@@ -43,12 +52,15 @@
 import ClubBar from '@/components/ClubBar.vue';
 import SiteBanner from '@/components/SiteBanner.vue';
 import { LANGS, language, setLanguage } from '@/i18n';
+import { settings } from '@/settings';
+import { isLightOnly, theme } from '@/theme';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
 const route = useRoute();
 /** The admin and print pages are Czech only, so they offer no choice. */
 const czechOnly = computed(() => /^(admin|print)/.test(String(route.name ?? '')));
+const lightOnly = computed(() => isLightOnly(String(route.name ?? '')));
 </script>
 
 <style>
@@ -76,7 +88,7 @@ const czechOnly = computed(() => /^(admin|print)/.test(String(route.name ?? ''))
 
 .content {
   padding: 30px 15px;
-  background-color: white;
+  background-color: var(--surface);
   padding-bottom: 80px;
   flex-grow: 3;
   max-width: 100%;
@@ -160,7 +172,13 @@ footer {
   gap: 4px 16px;
 }
 
-.webmaster .lang strong {
+.webmaster .prefs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.webmaster .prefs strong {
   color: rgba(255, 255, 255, 0.85);
   font-weight: 500;
 }

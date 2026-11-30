@@ -48,11 +48,11 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
   gap: 16px 28px;
   margin: 0 0 24px;
   padding: 18px 22px;
-  border: 1px solid #d9e0d9;
-  border-left: 6px solid #1a881a;
+  border: 1px solid var(--card-border);
+  border-left: 6px solid var(--felt);
   border-radius: 8px;
-  background: white;
-  color: #222;
+  background: var(--surface);
+  color: var(--ink);
   font-family: 'Lexend', Verdana, sans-serif;
   text-align: left;
 }
@@ -67,7 +67,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
   align-items: center;
   gap: 7px;
   margin-bottom: 2px;
-  color: #1a881a;
+  color: var(--felt);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -76,7 +76,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #1a881a;
+  background: var(--felt-fill);
   animation: pulse 2s infinite;
 }
 
@@ -92,7 +92,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
 
 .promo .title {
   margin: 0 0 4px;
-  color: #1a881a;
+  color: var(--felt);
   font-size: 1.375rem;
   line-height: 1.2;
   font-weight: 700;
@@ -107,7 +107,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
 
 .facts {
   margin-top: 2px;
-  color: #5f6661;
+  color: var(--ink-muted);
   font-size: 0.9375rem;
 }
 
@@ -126,7 +126,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
   min-height: 44px;
   padding: 0 22px;
   border-radius: 6px;
-  background: #1a881a;
+  background: var(--felt-fill);
   color: white;
   font-size: 1rem;
   font-weight: 600;
@@ -135,7 +135,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
 }
 
 .promo .cta:hover {
-  background: #0e5a1b;
+  background: var(--felt-fill-hover);
 }
 
 .promo .cta:focus-visible {
@@ -144,7 +144,7 @@ const t = computed(() => shown.value && promoTexts(shown.value, language.value))
 }
 
 .deadline {
-  color: #5f6661;
+  color: var(--ink-muted);
   font-size: 0.8125rem;
 }
 

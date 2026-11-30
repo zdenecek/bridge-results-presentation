@@ -43,29 +43,29 @@ table {
   border-collapse: collapse;
   font-size: 0.75rem;
   line-height: 1.2;
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
 }
 
 th {
   padding: 2px 3px;
-  border-bottom: 1px solid var(--rule, #e3e6e3);
+  border-bottom: 1px solid var(--rule);
 }
 
 /* Grey suits and figures: the coloured ones belong to the cards. */
 th :deep(.suit) {
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
 }
 
 td {
   padding: 1px 4px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: #4a504c;
+  color: var(--ink-muted);
 }
 
 td:first-child {
   padding-left: 0;
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
   font-weight: 600;
 }
 </style>

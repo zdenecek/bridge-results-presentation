@@ -6,6 +6,7 @@ import { Tournament } from "@/model/Tournament";
 const STORAGE_KEY = "settings";
 
 export type ResultsOrder = "score" | "table";
+export type ThemeChoice = "auto" | "light" | "dark";
 
 export interface Settings {
     /** The pair followed in each tournament, by the tournament's address. */
@@ -16,10 +17,12 @@ export interface Settings {
     /** The double dummy table and the minimax beside each deal. */
     showDd: boolean;
     resultsOrder: ResultsOrder;
+    /** "auto" follows the device. */
+    theme: ThemeChoice;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score" };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto" };
 }
 
 function read(): Settings {

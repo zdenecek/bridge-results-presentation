@@ -90,7 +90,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   padding: 0 16px;
   border: 1px solid var(--felt);
   border-radius: 999px;
-  background: white;
+  background: var(--surface);
   color: var(--felt);
   font-weight: 600;
   text-decoration: none;
@@ -105,8 +105,8 @@ a.step-btn:hover {
 }
 
 .step-btn.disabled {
-  border-color: #d5dad5;
-  color: #b3bab4;
+  border-color: var(--control-border);
+  color: var(--faint);
 }
 
 .step-label {
@@ -139,7 +139,7 @@ a.step-btn:hover {
     margin: 0 auto;
     padding: 6px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.97);
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
   }
 
@@ -160,9 +160,9 @@ a.step-btn:hover {
     min-width: 0;
     min-height: 44px;
     padding: 0 10px;
-    border: 1px solid #d5dad5;
+    border: 1px solid var(--control-border);
     border-radius: 999px;
-    background: white;
+    background: var(--surface);
     color: var(--ink);
     font: inherit;
     font-size: 1rem;

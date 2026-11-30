@@ -231,7 +231,7 @@ h1 {
 .archive {
   margin: 8px 0 0;
   padding-top: 24px;
-  border-top: 1px solid #d5dad5;
+  border-top: 1px solid var(--control-border);
   color: var(--ink-muted);
   font-size: 0.9375rem;
 }
@@ -252,8 +252,8 @@ h1 {
 
 .archive-seasons a {
   padding: 6px 14px;
-  background: white;
-  border: 1px solid #e1e5e1;
+  background: var(--surface);
+  border: 1px solid var(--card-border);
   border-radius: 999px;
 }
 

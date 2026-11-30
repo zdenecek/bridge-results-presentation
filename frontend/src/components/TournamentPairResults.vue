@@ -232,10 +232,10 @@ const adjusts = computed(() => {
   align-items: center;
   gap: 5px;
   padding: 2px 9px 2px 6px;
-  border: 1px solid #cfd8cf;
+  border: 1px solid var(--control-border);
   border-radius: 999px;
-  background: white;
-  color: var(--felt, #1a881a);
+  background: var(--surface);
+  color: var(--felt);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -243,8 +243,8 @@ const adjusts = computed(() => {
 }
 
 .calendar-button:hover {
-  border-color: var(--felt, #1a881a);
-  background: #eef5ee;
+  border-color: var(--felt);
+  background: var(--surface-tint);
 }
 
 .calendar-button svg {

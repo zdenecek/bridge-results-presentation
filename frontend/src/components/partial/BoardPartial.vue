@@ -150,7 +150,7 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
 }
 
 .hcp-n { grid-row: 1; grid-column: 2; }
@@ -178,7 +178,7 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   gap: 4px;
   margin-left: 10px;
   font-size: 0.75rem;
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
 }
 
 
@@ -193,13 +193,13 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-muted, #5f6661);
+  color: var(--ink-muted);
   cursor: pointer;
 }
 
 .more-btn:hover,
 .more-btn[aria-expanded="true"] {
-  color: var(--ink, #222);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -213,8 +213,8 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   flex-direction: column;
   min-width: 12em;
   padding: 4px;
-  background: white;
-  border: 1px solid var(--rule, #e3e6e3);
+  background: var(--surface);
+  border: 1px solid var(--rule);
   border-radius: 8px;
   box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
 }
@@ -228,7 +228,7 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--ink, #222);
+  color: var(--ink);
   text-decoration: none;
   cursor: pointer;
 }
@@ -237,7 +237,7 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
   margin: 4px 6px;
   padding: 0;
   border: 0;
-  border-top: 1px solid var(--rule, #e3e6e3);
+  border-top: 1px solid var(--rule);
   cursor: default;
 }
 
@@ -249,11 +249,11 @@ const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.nu
 
 .more-menu > .check input {
   margin: 0;
-  accent-color: var(--felt, #1a881a);
+  accent-color: var(--felt);
 }
 
 .more-menu > *:hover {
-  background: color-mix(in srgb, var(--felt, #1a881a) 10%, transparent);
+  background: color-mix(in srgb, var(--felt) 10%, transparent);
 }
 
 

@@ -40,9 +40,15 @@ watch(() => [props.board, props.number], load);
 <style scoped>
 .play {
   font-size: 1.15em;
-  --bp-accent: var(--felt, #1a881a);
-  --bp-ink: var(--ink, #222);
-  --bp-muted: var(--ink-muted, #5f6661);
-  --bp-rule: var(--rule, #e3e6e3);
+  --bp-accent: var(--felt);
+  --bp-ink: var(--ink);
+  --bp-muted: var(--ink-muted);
+  --bp-rule: var(--rule);
+  --bp-field: var(--surface);
+  --bp-spade: var(--suit-spade);
+  --bp-heart: var(--suit-heart);
+  --bp-diamond: var(--suit-diamond);
+  --bp-club: var(--suit-club);
+  --bp-error: var(--danger);
 }
 </style>

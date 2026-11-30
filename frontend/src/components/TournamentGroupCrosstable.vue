@@ -165,16 +165,16 @@ const followed = useFollowed(() => props.tournament);
 }
 
 .empty {
-  background-color: lighten(black, 90%);
+  background-color: var(--surface-muted);
 }
 
 .missing {
-  background-color: lightyellow;
+  background-color: var(--pending);
 }
 
 .unscheduled::after {
   content: "×";
-  color: lighten(black, 65%);
+  color: var(--faint);
   font-size: 1.8em;
   line-height: 1;
 }

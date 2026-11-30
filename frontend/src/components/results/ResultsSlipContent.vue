@@ -85,7 +85,7 @@ defineProps<{ section: ResultsSection }>();
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #fff4e0;
+  background: var(--warm);
   font-weight: 600;
 }
 

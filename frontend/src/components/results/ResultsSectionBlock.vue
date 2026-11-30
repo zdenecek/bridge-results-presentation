@@ -69,7 +69,7 @@ const months = computed(() => {
   grid-template-columns: 190px 1fr;
   gap: 28px;
   padding: 32px 0;
-  border-top: 1px solid #d5dad5;
+  border-top: 1px solid var(--control-border);
 }
 
 .band:first-child {

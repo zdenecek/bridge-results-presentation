@@ -30,19 +30,19 @@ const suitStr = computed(() => {
 
 <style scoped>
 .suit-c {
-  color: #32AD01
+  color: var(--suit-club)
 }
 
 .suit-d {
-  color: #FF9B00
+  color: var(--suit-diamond)
 }
 
 .suit-h {
-  color: #FF0000
+  color: var(--suit-heart)
 }
 
 .suit-s {
-  color: #33339B
+  color: var(--suit-spade)
 }
 
 .suit-n {

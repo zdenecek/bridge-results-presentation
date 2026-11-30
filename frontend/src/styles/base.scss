@@ -7,19 +7,17 @@ body {
   margin: 0;
   max-width: 100%;
   overflow-x: hidden;
-
-  --primary-color: #1a881a;
 }
 
 .table td,
 .table th {
   padding: 4px 6px;
-  border: 1px solid #2c3e50;
+  border: 1px solid var(--table-line);
 }
 
 .table {
   border-collapse: collapse;
-  background-color: white;
+  background-color: var(--surface);
 }
 
 /* Keeps a wide table inside the page - only the table scrolls, the layout does not. */
@@ -32,7 +30,7 @@ body {
 }
 
 .table tr:hover {
-  background-color: #f5f5f5;
+  background-color: var(--row-hover);
 }
 
 td.col-name {
@@ -71,7 +69,7 @@ nav a,
   justify-content: center;
   color: var(--primary-color);
 
-  border: 1px solid #2c3e50;
+  border: 1px solid var(--table-line);
   border-radius: 5px;
   padding: 2px 8px;
 
@@ -79,25 +77,25 @@ nav a,
 }
 
 .button {
-  background: white;
+  background: var(--surface);
   color: var(--primary-color);
   border-radius: 5px;
-  border: 1px solid #2c3e50;
+  border: 1px solid var(--table-line);
   padding: 2px 8px;
 }
 
 nav a.router-link-exact-active {
-  color: white;
+  color: var(--on-felt);
   font-weight: bold;
-  border: 1px solid var(--primary-color);
-  background-color: var(--primary-color);
+  border: 1px solid var(--felt-fill);
+  background-color: var(--felt-fill);
 }
 
 nav a:hover,
 .nav-button:hover {
-  border: 1px solid var(--primary-color);
-  background-color: var(--primary-color);
-  color: white;
+  border: 1px solid var(--felt-fill);
+  background-color: var(--felt-fill);
+  color: var(--on-felt);
 }
 
 h2,
@@ -114,7 +112,7 @@ a:visited {
 }
 
 a:hover {
-  color: darkgreen;
+  color: var(--link-hover);
 }
 
 nav:last-of-type {
