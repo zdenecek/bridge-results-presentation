@@ -6,6 +6,11 @@ import path from 'path'
 export default defineConfig({
   plugins: [
     vue({
+      template: {
+        compilerOptions: {
+          isCustomElement: (tag) => tag === 'bridge-play'
+        }
+      },
       script: {
         defineModel: true,
         propsDestructure: true
