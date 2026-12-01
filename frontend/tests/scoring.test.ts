@@ -126,6 +126,12 @@ describe("Jack PBN", () => {
         expect(jack.field.every((l) => l.auction && l.play?.length === 104)).toBe(true);
     });
 
+    it("keeps Jack's bidding systems", () => {
+        expect(jack.field[0]).toMatchObject({ systemNS: "MAJ5", systemEW: "PCLUB05" });
+        expect(jack.field[1]).toMatchObject({ systemNS: "ENGA", systemEW: "PCLUB10" });
+        expect(jack.field.every((l) => l.systemNS && l.systemEW)).toBe(true);
+    });
+
     it("links the play to the BBO handviewer", () => {
         const first = jack.field[0]!;
         const url = getBBOPlayUrl(jack.boards["1"]!, 1, first.auction!, first.play!);

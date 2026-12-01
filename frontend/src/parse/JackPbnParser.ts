@@ -113,6 +113,10 @@ export function parseJackPbn(text: string): JackPbn {
             if (hands) boards[key] = { dealer: game["Dealer"] ?? "", vul, deal: hands };
         }
 
+        const systemNS = game["BidSystemNS"]?.trim();
+        const systemEW = game["BidSystemEW"]?.trim();
+        const systems = { ...(systemNS && { systemNS }), ...(systemEW && { systemEW }) };
+
         const contract = parseContract(game["Contract"] ?? "");
         const declarer = (game["Declarer"] ?? "").trim().toUpperCase() as PositionString;
         const tricks = Number.parseInt(game["Result"] ?? "");
@@ -121,7 +125,7 @@ export function parseJackPbn(text: string): JackPbn {
             continue;
         }
         if (contract === "pass") {
-            field.push({ deal, contract: "PASS", declarer: "", result: "", points: 0 });
+            field.push({ deal, contract: "PASS", declarer: "", result: "", points: 0, ...systems });
             continue;
         }
         if (!SEATS.includes(declarer) || isNaN(tricks)) {
@@ -139,6 +143,7 @@ export function parseJackPbn(text: string): JackPbn {
             points: nsScore(contract, declarer, overtricks, vul),
             ...(auction && { auction }),
             ...(play && { play }),
+            ...systems,
         });
     }
 

@@ -68,6 +68,11 @@ const followed = useFollowed(() => props.tournament);
                 </router-link>
               </td>
             </template>
+            <template v-else-if="line.systemNS || line.systemEW">
+              <td v-for="(system, seat) in [line.systemNS, line.systemEW]" :key="seat" :title="$t('tournament.jackSystem')">
+                Jack <span v-if="system" class="system">{{ system }}</span>
+              </td>
+            </template>
             <td v-else colspan="2">Jack</td>
             <td>
               <Contract :contract="line.contract" :declarer="line.declarer" />
@@ -100,6 +105,11 @@ const followed = useFollowed(() => props.tournament);
 
 .lead {
   white-space: nowrap;
+}
+
+.system {
+  font-size: 0.85em;
+  margin-left: 0.25em;
 }
 
 .play-link {

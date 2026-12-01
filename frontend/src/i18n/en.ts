@@ -180,6 +180,7 @@ const en: Messages = {
         boardUnavailable: "Board details are not available.",
         openSolver: "Open in Bridge Solver",
         replay: "Replay the bidding and play",
+        jackSystem: "Bidding system Jack played",
         vpAfterLast: "VP after the last round",
         rankAfterLast: "Rank after the last round",
         adjustments: "Adjustments and penalties",

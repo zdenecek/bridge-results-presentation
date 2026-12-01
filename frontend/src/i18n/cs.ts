@@ -178,6 +178,7 @@ const cs = {
         boardUnavailable: "Detaily rozdání nejsou k dispozici.",
         openSolver: "Otevřít v Bridge Solveru",
         replay: "Přehrát dražbu a sehrávku",
+        jackSystem: "Dražební systém, se kterým Jack hrál",
         vpAfterLast: "VP po posledním kole",
         rankAfterLast: "Pořadí po posledním kole",
         adjustments: "Úpravy a penalizace",

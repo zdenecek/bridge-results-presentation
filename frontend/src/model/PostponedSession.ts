@@ -14,6 +14,9 @@ export type SessionLine = {
     auction?: string;
     /** Cards in the order they were played: "C9C2CJCASKS6…". */
     play?: string;
+    /** Jack's convention card names, e.g. "PREC". */
+    systemNS?: string;
+    systemEW?: string;
 };
 
 export type PostponedMatchData = {
