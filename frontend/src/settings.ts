@@ -25,10 +25,12 @@ export interface Settings {
     robotsTogether: boolean;
     /** Jack's matches in the round results; off unless asked for. */
     showRobotMatches: boolean;
+    /** On a phone, NS and EW one under the other in one column. */
+    compactPairs: boolean;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false, showRobotMatches: false };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false, showRobotMatches: false, compactPairs: true };
 }
 
 function read(): Settings {

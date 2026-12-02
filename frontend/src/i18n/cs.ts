@@ -333,6 +333,8 @@ const cs = {
         liveNow: "Živě – kolo se právě hraje",
         liveRefresh: "průběžné výsledky, obnovuje se samo",
         robotsTogether: "Společně s hráči",
+        frequency: "Četnost výsledků",
+        compactPairs: "NS a EW pod sebou na telefonu",
         tableOptions: "Možnosti tabulky",
         showRobots: "Zobrazit roboty",
         crossLoading: "Načítám výsledky všech dvojic…",

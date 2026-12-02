@@ -3,16 +3,19 @@
     <h3>{{ $t('common.boardNumber', { n: board.number }) }}</h3>
 
     <div class="flex flex-column justify-center board-with-results">
-      <BoardPartial v-if="board.board" :board="board.board" :number="board.number" />
-      <div v-else class="no-deal">{{ $t(event.live ? 'tc.dealAfterRound' : 'tournament.boardUnavailable') }}</div>
+      <div class="deal-side">
+        <BoardPartial v-if="board.board" :board="board.board" :number="board.number" />
+        <div v-else class="no-deal">{{ $t(event.live ? 'tc.dealAfterRound' : 'tournament.boardUnavailable') }}</div>
+        <p v-if="datum !== undefined" class="datum">{{ $t('tc.datum', { value: datum }) }}</p>
+        <p v-else-if="board.nsAverage !== undefined" class="datum">{{ $t('common.averageValue', { value: board.nsAverage }) }}</p>
+        <tc-board-frequency v-if="shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
+      </div>
 
       <div class="tables">
-        <tc-table-menu v-if="split.robots.length" class="menu" />
+        <tc-table-menu class="menu" :robots="split.robots.length > 0" />
         <tc-board-table v-if="together" :rows="merged" :event="event" :source="source"
                         :is-followed="isFollowed" :is-robot="isRobot" :jack="jack" :board="board" />
         <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" />
-        <p v-if="datum !== undefined" class="datum">{{ $t('tc.datum', { value: datum }) }}</p>
-        <p v-else-if="board.nsAverage !== undefined" class="datum">{{ $t('common.averageValue', { value: board.nsAverage }) }}</p>
         <template v-if="!together && settings.showRobots && split.robots.length">
           <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
           <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed"
@@ -28,6 +31,7 @@ import { computed } from 'vue';
 import BoardPartial from '@/components/partial/BoardPartial.vue';
 import TcBoardTable from '@/components/tc/TcBoardTable.vue';
 import TcTableMenu from '@/components/tc/TcTableMenu.vue';
+import TcBoardFrequency from '@/components/tc/TcBoardFrequency.vue';
 import { settings } from '@/settings';
 import { JackPbn } from '@/parse/JackPbnParser';
 import { splitRobots } from '@/tc/robots';
@@ -50,6 +54,10 @@ const merged = computed(() => [...split.value.field, ...split.value.robots]
 const together = computed(() => settings.showRobots && settings.robotsTogether && split.value.robots.length > 0);
 const robotRows = computed(() => new Set(split.value.robots));
 const isRobot = (row: TcBoardRow) => robotRows.value.has(row);
+/** Below this many tables the results table itself is easy enough to read. */
+const FREQUENCY_FROM = 10;
+const shown = computed(() => settings.showRobots ? [...split.value.field, ...split.value.robots] : split.value.field);
+
 const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board) : undefined);
 </script>
 
@@ -67,10 +75,6 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
     row-gap: 16px;
   }
 
-  /* The skupinovka pins the deal beside its narrower table; here it would cover the rows. */
-  .board-with-results > .wrapper {
-    position: static;
-  }
 
   .tables {
     flex: 1 1 820px;
@@ -85,8 +89,14 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
   color: var(--ink-muted);
 }
 
+.deal-side {
+  flex: none;
+  max-width: 100%;
+}
+
 .datum {
-  margin: 6px 8px 0;
+  margin: 8px 0 0;
+  text-align: center;
   color: var(--ink-muted);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
