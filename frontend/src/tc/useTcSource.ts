@@ -1,6 +1,8 @@
 import { onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
 import { RouteLocationRaw, useRoute } from "vue-router";
+import BavlnkaApi from "@/api/BavlnkaApi";
 import PreborApi from "@/api/PreborApi";
+import ResultsApi, { ResultsSection } from "@/api/ResultsApi";
 import { formatDate, language, t } from "@/i18n";
 import { localName } from "@/i18n/names";
 import { fetchTc, tcBase, tcExport, TcExport } from "./fetchTc";
@@ -59,6 +61,52 @@ async function preborRound(slug: string, number: number): Promise<TcSource> {
     };
 }
 
+let bavlnkaRanking: ReturnType<typeof BavlnkaApi.getRanking> | undefined;
+
+/** Bavlnka results published from Tournament Calculator; Giborg pages have no files to read. */
+export function isTcUrl(url: string | null | undefined): url is string {
+    return !!url && !/6f\.sk\//i.test(url);
+}
+
+/** The ranking holds only the latest Bavlnky; an older one is found on its season's results page. */
+async function bavlnkaFromSeason(date: string): Promise<string | undefined> {
+    const [year, month] = date.split("-").map(Number) as [number, number];
+    const start = month >= 9 ? year : year - 1;
+    const page = await ResultsApi.getPage(`${start}-${String((start + 1) % 100).padStart(2, "0")}`);
+    const find = (sections: ResultsSection[]): string | undefined => {
+        for (const section of sections) {
+            const event = section.kind === "bavlnka" ? section.events?.find((e) => e.date === date) : undefined;
+            const url = event?.url ?? find(section.children);
+            if (url) return url;
+        }
+        return undefined;
+    };
+    return find(page.sections);
+}
+
+async function bavlnka(date: string): Promise<TcSource> {
+    bavlnkaRanking ??= BavlnkaApi.getRanking();
+    bavlnkaRanking.catch(() => { bavlnkaRanking = undefined; });
+    const url = (await bavlnkaRanking).tournaments.find((x) => x.date === date)?.url ?? await bavlnkaFromSeason(date);
+    if (!isTcUrl(url)) throw new Error(`Bavlnka ${date} has no Tournament Calculator results`);
+    return {
+        url,
+        title: t("tc.bavlnkaTitle"),
+        subtitle: formatDate(date),
+        back: { to: { name: "bavlnka-ranking" }, label: t("tc.backTo", { title: t("tc.bavlnkaRanking") }) },
+        overall: { to: { name: "bavlnka-ranking" }, label: t("tc.bavlnkaRanking") },
+        params: { date },
+        routes: { standings: "tc-bavlnka", pair: "tc-bavlnka-pair", boards: "tc-bavlnka-boards", cross: "tc-bavlnka-cross", matches: "tc-bavlnka-matches" },
+    };
+}
+
+/** The přebor round or the Bavlnka the current route points at. */
+function sourceOf(params: Record<string, unknown>): Promise<TcSource> | undefined {
+    if (params.slug && params.round) return preborRound(String(params.slug), Number(params.round));
+    if (params.date) return bavlnka(String(params.date));
+    return undefined;
+}
+
 /** Resolves the export behind the current route and loads its settings. */
 export function useTcSource() {
     const route = useRoute();
@@ -97,11 +145,12 @@ export function useTcSource() {
         }, current.refreshSeconds * 1000);
     }
 
-    watch(() => [route.params.slug, route.params.round], async ([slug, round]) => {
-        if (!slug || !round) return;
+    watch(() => [route.params.slug, route.params.round, route.params.date], async () => {
+        const request = sourceOf(route.params);
+        if (!request) return;
         state.value = "loading";
         try {
-            const found = await preborRound(String(slug), Number(round));
+            const found = await request;
             const loaded = exportFor(found.url);
             event.value = await loaded.event();
             source.value = found;

@@ -13,7 +13,7 @@
       <router-link v-if="source.overall" :to="source.overall.to">{{ source.overall.label }}</router-link>
       <router-link v-for="tab in shownTabs" :key="tab.key" :to="tabLink(tab.key)"
                    :class="{ active: tab.key === active }" :aria-current="tab.key === active ? 'page' : undefined">
-        {{ $t(tab.key === 'standings' && source.overall ? 'tc.tabRoundStandings' : tab.label) }}
+        {{ $t(tab.key === 'standings' && source.params.round ? 'tc.tabRoundStandings' : tab.label) }}
       </router-link>
     </nav>
   </div>

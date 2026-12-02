@@ -1,7 +1,6 @@
 <template>
-  <component :is="event.url ? 'a' : 'div'" class="event" :class="{ linked: event.url, undated: !event.date }"
-             :href="event.url ?? undefined" :target="event.url ? '_blank' : undefined"
-             :title="event.url ? $t('common.showResults') : undefined">
+  <component :is="to ? 'router-link' : event.url ? 'a' : 'div'" class="event" :class="{ linked: to || event.url, undated: !event.date }"
+             v-bind="linkAttrs" :title="event.url ? $t('common.showResults') : undefined">
     <time v-if="event.date" :datetime="event.date" class="date">{{ shortDate(event.date) }}</time>
     <span class="event-body">
       <span v-if="event.title" class="title">{{ localName(language, event.title, event.title_en) }}</span>
@@ -12,7 +11,7 @@
       </span>
       <span v-else-if="event.url" class="presentation">{{ $t('common.presentation') }}</span>
     </span>
-    <svg v-if="event.url" class="open" viewBox="0 0 16 16" aria-hidden="true">
+    <svg v-if="event.url && !to" class="open" viewBox="0 0 16 16" aria-hidden="true">
       <path d="M6 3h7v7M13 3 4 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
   </component>
@@ -20,12 +19,18 @@
 
 <script setup lang="ts">
 import { ResultsEvent } from '@/api/ResultsApi';
+import { RouteLocationRaw } from 'vue-router';
 import WinnerNames from '@/components/results/WinnerNames.vue';
 import { computed } from 'vue';
 import { formatDate, language, t as tr } from '@/i18n';
 import { localName } from '@/i18n/names';
 
-const props = defineProps<{ event: ResultsEvent }>();
+/** Our own page of the results, when there is one; otherwise the row opens `event.url`. */
+const props = defineProps<{ event: ResultsEvent; to?: RouteLocationRaw }>();
+
+/** A router link takes `to` and sets its own address; a plain link opens the results in a new tab. */
+const linkAttrs = computed(() => props.to ? { to: props.to }
+  : props.event.url ? { href: props.event.url, target: '_blank' } : {});
 
 /** A competition still being played names who leads instead of a winner. */
 const leadsLabel = computed(() => {

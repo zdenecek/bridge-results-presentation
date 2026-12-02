@@ -22,7 +22,7 @@
         <article v-for="month in months" :key="month.label" class="card">
           <h3>{{ month.label }}</h3>
           <div class="rows">
-            <results-event-row v-for="event in month.events" :key="event.id" :event="event" />
+            <results-event-row v-for="event in month.events" :key="event.id" :event="event" :to="bavlnkaLink(event)" />
           </div>
         </article>
       </template>
@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { ResultsEvent, ResultsSection } from '@/api/ResultsApi';
+import { isTcUrl } from '@/tc/useTcSource';
 import ResultsEventRow from '@/components/results/ResultsEventRow.vue';
 import ResultsSlip from '@/components/results/ResultsSlip.vue';
 import ResultsSlipContent from '@/components/results/ResultsSlipContent.vue';
@@ -61,6 +62,11 @@ const months = computed(() => {
   }
   return groups;
 });
+
+/** A Bavlnka from Tournament Calculator opens in our own pages. */
+function bavlnkaLink(event: ResultsEvent) {
+  return event.date && isTcUrl(event.url) ? { name: 'tc-bavlnka', params: { date: event.date } } : undefined;
+}
 </script>
 
 <style scoped>

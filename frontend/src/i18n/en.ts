@@ -294,6 +294,8 @@ const en: Messages = {
         tabs: "Result sections",
         overall: "Overall standings",
         tabRoundStandings: "Round standings",
+        bavlnkaTitle: "Bavlnka",
+        bavlnkaRanking: "Bavlnka ranking",
         tabStandings: "Standings",
         tabBoards: "Boards",
         tabCross: "Cross table",

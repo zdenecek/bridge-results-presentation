@@ -42,6 +42,18 @@ import TcBoardsView from "@/views/tc/TcBoardsView.vue";
 import TcCrosstableView from "@/views/tc/TcCrosstableView.vue";
 import TcMatchesView from "@/views/tc/TcMatchesView.vue";
 
+/** The pages of one Tournament Calculator export under `base`. */
+function tcRoutes(base: string, standings: string, prefix: string, title: () => string): RouteRecordRaw[] {
+    const meta = { title };
+    return [
+        { path: base, name: standings, component: TcStandingsView, meta },
+        { path: `${base}/par/:pair(\\d+)?`, name: `${prefix}-pair`, component: TcPairView, meta },
+        { path: `${base}/rozdani/:board(\\d+|all)?`, name: `${prefix}-boards`, component: TcBoardsView, meta },
+        { path: `${base}/krizova`, name: `${prefix}-cross`, component: TcCrosstableView, meta },
+        { path: `${base}/zapasy/:match(\\d+)?`, name: `${prefix}-matches`, component: TcMatchesView, meta },
+    ];
+}
+
 const routes: Array<RouteRecordRaw> = [
     {
         path: "/",
@@ -102,6 +114,7 @@ const routes: Array<RouteRecordRaw> = [
         component: BavlnkaRankingView,
         meta: { title: () => t("routes.bavlnka") },
     },
+    ...tcRoutes("/bavlnka/:date(\\d{4}-\\d{2}-\\d{2})", "tc-bavlnka", "tc-bavlnka", () => t("routes.bavlnka")),
     {
         path: "/vysledky/:season(\\d{4}-\\d{2})?",
         name: "results",
