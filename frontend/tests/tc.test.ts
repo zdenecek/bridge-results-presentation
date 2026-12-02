@@ -219,6 +219,21 @@ describe("TC loader", () => {
         await expect(fetchTc("https://x.cz/c/", "settings", server({}).fetchFn)).rejects.toBeInstanceOf(TcFileMissing);
     });
 
+    it("tries plain JSON when the gzip request fails without a response", async () => {
+        const requested: string[] = [];
+        const fetchFn = async (url: string) => {
+            requested.push(url);
+            if (url.endsWith(".gz")) throw new TypeError("Failed to fetch");
+            return url.endsWith("settings.json") ? new Response(plain) : new Response("", { status: 404 });
+        };
+        expect(mapSettings(await fetchTc("https://x.cz/old/", "settings", fetchFn)).name).toBe("Bavlnka 13. 10. 2026");
+        await expect(fetchTc("https://x.cz/old/", "results", fetchFn)).rejects.toBeInstanceOf(TcFileMissing);
+        expect(requested).toEqual([
+            "https://x.cz/old/settings.json.gz", "https://x.cz/old/settings.json",
+            "https://x.cz/old/results.json", "https://x.cz/old/results.json.gz",
+        ]);
+    });
+
     it("downloads each file once until cleared", async () => {
         const s = server({ "https://x.cz/a/settings.json.gz": gz });
         const tc = tcExport("https://x.cz/a/#000000RR0000", s.fetchFn);
@@ -338,5 +353,30 @@ describe("TC initials", () => {
         const pair = mapStandings(raw("bavlnka-1013", "results"))[0]!.participant;
         const [a, b] = pair.people;
         expect(tcInitialsName(pair)).toBe(`${a!.first[0]}. ${a!.last} – ${b!.first[0]}. ${b!.last}`);
+    });
+});
+
+describe("TC exports of older versions", () => {
+    const old = (name: string): unknown =>
+        JSON.parse(readFileSync(join(FIXTURES, "bavlnka-2025-0923", `${name}.json`), "utf-8").replace(/^﻿/, ""));
+
+    it("reads the deal from the hand record when there is no PBN", () => {
+        const b1 = mapBoard(old("p1"));
+        expect(b1.board).toEqual({
+            dealer: "N",
+            vul: "None",
+            deal: ["KQT92.K4.Q72.862", "A653.762.KT43.97", "J8.QJT83.J6.AKJ4", "74.A95.A985.QT53"],
+            ability: [8, 8, 8, 6, 7, 5, 4, 5, 7, 6, 8, 8, 8, 6, 7, 5, 4, 5, 7, 6],
+            minimax: "2NS120",
+        });
+        expect(b1.pbn).toContain('[Deal "N:KQT92.K4.Q72.862 ');
+        const b2 = mapBoard(old("p2"));
+        expect([b2.board?.dealer, b2.board?.vul, b2.board?.minimax]).toEqual(["E", "NS", "3NS630"]);
+    });
+
+    it("reads standings and scorecards as the newer exports", () => {
+        expect(mapStandings(old("results")).length).toBeGreaterThan(0);
+        expect(mapHistory(old("h1")).rounds.length).toBeGreaterThan(0);
+        expect(mapSettings(old("settings")).kind).toBe("pairs");
     });
 });

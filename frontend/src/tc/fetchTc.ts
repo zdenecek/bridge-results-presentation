@@ -31,14 +31,32 @@ export async function parseTcBytes(bytes: Uint8Array): Promise<unknown> {
 }
 
 /** One file of the export by its name without extension, e.g. `results` or `p12`. Old exports have only `.json`. */
+/** Exports found to have only plain `.json`, so their other files are asked for that way first. */
+const plainExports = new Set<string>();
+
 export async function fetchTc(base: string, name: string, fetchFn: FetchFn = fetch): Promise<unknown> {
-    for (const file of [`${name}.json.gz`, `${name}.json`]) {
-        const response = await fetchFn(base + file, { cache: "no-cache" });
-        if (response.status === 404) continue;
+    const files = [`${name}.json.gz`, `${name}.json`];
+    if (plainExports.has(base)) files.reverse();
+    let failure: unknown;
+    let missing = false;
+    for (const file of files) {
+        let response: Response;
+        try {
+            response = await fetchFn(base + file, { cache: "no-cache" });
+        } catch (e) {
+            // A server that sends CORS headers only with found files makes a missing one look like a network error.
+            failure ??= e;
+            continue;
+        }
+        if (response.status === 404) {
+            missing = true;
+            continue;
+        }
         if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+        if (!file.endsWith(".gz")) plainExports.add(base);
         return parseTcBytes(new Uint8Array(await response.arrayBuffer()));
     }
-    throw new TcFileMissing(`${base}${name}.json.gz`);
+    throw missing || !failure ? new TcFileMissing(`${base}${name}.json.gz`) : failure;
 }
 
 /** A text file of the export, or null when there is none. */
