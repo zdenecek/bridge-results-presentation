@@ -195,6 +195,55 @@ export function parsePbnBoard(pbn: string): Board | undefined {
     return board;
 }
 
+const SEATS = ["N", "E", "S", "W"] as const;
+const OLD_SUITS = ["Spades", "Hearts", "Diamonds", "Clubs"];
+const OLD_STRAINS = ["Nt", "Spades", "Hearts", "Diamonds", "Clubs"];
+const VULNERABILITY = ["None", "NS", "EW", "All"];
+
+/** "2nt S +120" → "2NS120", "4sx E -500" → "4SDE-500", the notation of PBN's [Minimax]. */
+function oldMinimax(text: string): string | undefined {
+    const m = /^(\d)\s*(nt|[shdc])(x{0,2})\s+([NESW])\s*([+-]?\d+)$/i.exec(text.trim());
+    if (!m) return undefined;
+    const strain = m[2]!.toLowerCase() === "nt" ? "N" : m[2]!.toUpperCase();
+    return `${m[1]}${strain}${"D".repeat(m[3]!.length)}${m[4]!.toUpperCase()}${Number(m[5])}`;
+}
+
+/**
+ * Exports of older TC versions have no PBN: the board is a hand record with each hand by suit,
+ * tricks for each declarer and a minimax. The dealer is not kept there, it follows the board number.
+ */
+function oldHandRecord(value: unknown, number: number): Board | undefined {
+    const raw = obj(value);
+    const hands = SEATS.map((seat) => {
+        const hand = obj(raw[`Hand${seat}`]);
+        return OLD_SUITS.map((suit) => str(hand[suit]).replace(/10/g, "T").replace(/\s/g, "")).join(".");
+    });
+    if (hands.some((h) => h === "...")) return undefined;
+    const board: Board = {
+        dealer: SEATS[(number - 1) % 4]!,
+        vul: VULNERABILITY[Number(raw["Vulnerability"])] ?? "None",
+        deal: hands as [string, string, string, string],
+    };
+    const tricks = SEATS.map((seat) => obj(raw[`TricksFrom${seat}`]));
+    if (tricks.every((t) => OLD_STRAINS.every((s) => typeof t[s] === "number"))) {
+        board.ability = tricks.flatMap((t) => OLD_STRAINS.map((s) => t[s] as number));
+        const minimax = oldMinimax(str(raw["MiniMax"]));
+        if (minimax) board.minimax = minimax;
+    }
+    return board;
+}
+
+/** The board as PBN, for exports that do not carry TC's own. */
+function boardPbn(board: Board, number: number): string {
+    const lines = [`[Board "${number}"]`, `[Dealer "${board.dealer}"]`, `[Vulnerable "${board.vul}"]`, `[Deal "N:${board.deal.join(" ")}"]`];
+    if (board.ability) {
+        const seat = (i: number) => board.ability!.slice(i * 5, i * 5 + 5).map((n) => n.toString(16).toUpperCase()).join("");
+        lines.push(`[Ability "N:${seat(0)} E:${seat(1)} S:${seat(2)} W:${seat(3)}"]`);
+    }
+    if (board.minimax) lines.push(`[Minimax "${board.minimax}"]`);
+    return lines.join("\r\n");
+}
+
 function sides(row: Raw): { ns: TcParticipant[]; ew: TcParticipant[] } {
     if (Array.isArray(row["ParticipantsNs"]) || Array.isArray(row["ParticipantsWe"])) {
         return { ns: list(row["ParticipantsNs"]).map(mapParticipant), ew: list(row["ParticipantsWe"]).map(mapParticipant) };
@@ -208,8 +257,10 @@ function sides(row: Raw): { ns: TcParticipant[]; ew: TcParticipant[] } {
 export function mapBoard(value: unknown): TcBoard {
     const groups = list(obj(value)["ScoringGroups"]);
     const first = groups[0] ?? {};
-    const pbn = typeof first["Pbn"] === "string" ? first["Pbn"] : "";
-    const board = parsePbnBoard(pbn);
+    const number = Number(obj(first["Distribution"])["Number"]) || 0;
+    const tcPbn = typeof first["Pbn"] === "string" ? first["Pbn"] : "";
+    const board = tcPbn ? parsePbnBoard(tcPbn) : oldHandRecord(obj(first["Distribution"])["_handRecord"], number);
+    const pbn = tcPbn || (board ? boardPbn(board, number) : "");
     const rows: TcBoardRow[] = groups.flatMap((g) => list(g["Scores"]).map((s) => ({
         session: Number(s["Session"]),
         round: Number(s["Round"]),
@@ -220,7 +271,7 @@ export function mapBoard(value: unknown): TcBoard {
         ewResult: tcNumber(s["WeResult"]),
     })));
     return {
-        number: Number(obj(first["Distribution"])["Number"]) || 0,
+        number,
         ...(board && { board }),
         pbn,
         ...(optional(first["NsAverage"]) !== undefined && { nsAverage: optional(first["NsAverage"]) }),
