@@ -42,7 +42,8 @@
                     <td colspan="4">
                       <ul class="contributions">
                         <li v-for="t in player.tournaments" :key="t.id">
-                          <a :href="urlOf(t.id)" target="_blank" @click.stop>{{ formatDate(t.date) }}</a>
+                          <router-link v-if="isTcUrl(urlOf(t.id))" :to="{ name: 'tc-bavlnka', params: { date: t.date } }" @click.stop>{{ formatDate(t.date) }}</router-link>
+                          <a v-else :href="urlOf(t.id)" target="_blank" @click.stop>{{ formatDate(t.date) }}</a>
                           <span class="muted">{{ t.rank }}. z {{ t.pairs }}</span>
                           <span class="muted">{{ t.weight < 1 ? Math.round(t.weight * 100) + ' %' : '' }}</span>
                           <span class="points">{{ formatNumber(t.points, { maximumFractionDigits: 1 }) }}</span>
@@ -72,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { isTcUrl } from '@/tc/useTcSource';
 import MainLayout from '@/layouts/MainLayout.vue';
 import BavlnkaApi, { BavlnkaRanking } from '@/api/BavlnkaApi';
 import { reactive, ref } from 'vue';

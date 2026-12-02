@@ -292,6 +292,8 @@ const cs = {
         tabs: "Části výsledků",
         overall: "Dlouhodobé pořadí",
         tabRoundStandings: "Pořadí kola",
+        bavlnkaTitle: "Bavlnka",
+        bavlnkaRanking: "Žebříček Bavlnky",
         tabStandings: "Pořadí",
         tabBoards: "Rozdání",
         tabCross: "Křížová tabulka",
