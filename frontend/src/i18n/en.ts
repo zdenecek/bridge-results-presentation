@@ -179,6 +179,7 @@ const en: Messages = {
         allBoardResults: "All results of the board ›",
         boardUnavailable: "Board details are not available.",
         openSolver: "Open in Bridge Solver",
+        openHandviewer: "Open in the hand viewer",
         replay: "Replay the bidding and play",
         jackSystem: "Bidding system Jack played",
         vpAfterLast: "VP after the last round",

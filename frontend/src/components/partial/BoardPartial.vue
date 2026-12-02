@@ -29,6 +29,7 @@
           <div v-if="menuOpen" class="more-menu" role="menu">
             <button v-if="board.deal?.length === 4" type="button" role="menuitem" @click="menuOpen = false; playing = true">{{ $t('play.start') }}</button>
             <a :href="bridgesolverLink" target="_blank" role="menuitem" @click="menuOpen = false">{{ $t('tournament.openSolver') }}</a>
+            <a :href="handviewerLink" target="_blank" role="menuitem" @click="menuOpen = false">{{ $t('tournament.openHandviewer') }}</a>
             <hr>
             <label class="check" role="menuitemcheckbox" :aria-checked="settings.showHcp">
               <input v-model="settings.showHcp" type="checkbox"> {{ $t('settings.showHcp') }}
@@ -49,7 +50,8 @@ import BoardCardsPartial from './BoardCardsPartial.vue';
 import { Board } from '@/model/Board';
 import DoubleDummyPartial from './DoubleDummyPartial.vue';
 import MinimaxPartial from './MinimaxPartial.vue';
-import { getBSHandviewerUrl } from '@/utils/handviewers';
+import { getBSHandviewerUrl, getZtHandviewerUrl } from '@/utils/handviewers';
+import { language } from '@/i18n';
 import BoardCompass from './BoardCompass.vue';
 import BoardPlay from './BoardPlay.vue';
 import { settings } from '@/settings';
@@ -87,6 +89,7 @@ onBeforeUnmount(() => {
 });
 
 const bridgesolverLink = computed(() => getBSHandviewerUrl(props.board, props.number ));
+const handviewerLink = computed(() => getZtHandviewerUrl(props.board, props.number, language.value, { hcp: settings.showHcp, dd: settings.showDd }));
   
 
 </script>

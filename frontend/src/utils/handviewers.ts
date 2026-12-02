@@ -204,3 +204,12 @@ export function getBSHandviewerUrl(board: Board, boardNumber: number): string {
  * const bboUrl = getBBOHandviewerUrl(boardData, boardNumber, contract, contractBy);
  * const bsUrl = getBSHandviewerUrl(boardData, boardNumber, contract, contractBy);
  */ 
+/**
+ * Link to the hand viewer on bridge.zdenektomis.eu, in the given language.
+ */
+export function getZtHandviewerUrl(board: Board, boardNumber: number, lang: string, show: { hcp: boolean; dd: boolean }): string {
+  const parts = [`b=${boardNumber}`, `dl=${board.dealer}`, `v=${board.vul}`, `d=N:${board.deal.join('+')}`];
+  if (!show.hcp) parts.push('h=0');
+  if (!show.dd) parts.push('dd=0');
+  return `https://bridge.zdenektomis.eu/${lang === 'en' ? 'en/' : ''}handviewer/#${parts.join('&')}`;
+}
