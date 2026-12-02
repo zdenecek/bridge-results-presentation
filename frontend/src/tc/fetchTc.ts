@@ -1,0 +1,74 @@
+import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings } from "./mapTc";
+import { TcBoard, TcEvent, TcHistory, TcRound, TcStanding } from "./types";
+
+type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
+export class TcFileMissing extends Error {}
+
+/** The export's folder: drops the `#…` state of TC's page and a file name such as `index.html`. */
+export function tcBase(url: string): string {
+    let base = url.replace(/[?#].*$/, "");
+    if (/\/[^/]+\.[a-z0-9]+$/i.test(base)) base = base.replace(/[^/]+$/, "");
+    return base.endsWith("/") ? base : base + "/";
+}
+
+async function gunzip(bytes: Uint8Array): Promise<Uint8Array> {
+    // Missing from the DOM types of TypeScript 4.5.
+    const Decompression = (globalThis as unknown as {
+        DecompressionStream?: new (format: "gzip") => TransformStream<Uint8Array, Uint8Array>;
+    }).DecompressionStream;
+    if (!Decompression) throw new Error("Tento prohlížeč neumí rozbalit výsledky z Tournament Calculatoru");
+    const stream = new Blob([bytes]).stream().pipeThrough(new Decompression("gzip"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Accepts gzip or plain JSON; a server may already have unpacked a `.gz` through Content-Encoding. */
+export async function parseTcBytes(bytes: Uint8Array): Promise<unknown> {
+    const plain = bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes) : bytes;
+    return JSON.parse(new TextDecoder("utf-8").decode(plain).replace(/^\uFEFF/, ""));
+}
+
+/** One file of the export by its name without extension, e.g. `results` or `p12`. Old exports have only `.json`. */
+export async function fetchTc(base: string, name: string, fetchFn: FetchFn = fetch): Promise<unknown> {
+    for (const file of [`${name}.json.gz`, `${name}.json`]) {
+        const response = await fetchFn(base + file, { cache: "no-cache" });
+        if (response.status === 404) continue;
+        if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+        return parseTcBytes(new Uint8Array(await response.arrayBuffer()));
+    }
+    throw new TcFileMissing(`${base}${name}.json.gz`);
+}
+
+export interface TcExport {
+    base: string;
+    event(): Promise<TcEvent>;
+    standings(): Promise<TcStanding[]>;
+    history(participant: number): Promise<TcHistory>;
+    board(board: number): Promise<TcBoard>;
+    round(session: number, round: number): Promise<TcRound>;
+    /** Forgets downloaded files, for reloading a live event. */
+    clear(): void;
+}
+
+export function tcExport(url: string, fetchFn: FetchFn = fetch): TcExport {
+    const base = tcBase(url);
+    let cache = new Map<string, Promise<unknown>>();
+    const load = <T>(name: string, map: (raw: unknown) => T): Promise<T> => {
+        let file = cache.get(name);
+        if (!file) {
+            file = fetchTc(base, name, fetchFn);
+            file.catch(() => cache.delete(name));
+            cache.set(name, file);
+        }
+        return file.then(map);
+    };
+    return {
+        base,
+        event: () => load("settings", mapSettings),
+        standings: () => load("results", mapStandings),
+        history: (participant) => load(`h${participant}`, mapHistory),
+        board: (board) => load(`p${board}`, mapBoard),
+        round: (session, round) => load(`o${session}-${round}`, mapRound),
+        clear: () => { cache = new Map(); },
+    };
+}
