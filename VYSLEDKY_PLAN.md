@@ -93,3 +93,96 @@ Steps 1–4 can ship without touching bkpraha.cz. The page just lives at vysledk
 - **Who adds events.** If it's only you, the admin can stay minimal. If Ondra or Kevin add Velké ceny, the add form and inbox need to be foolproof.
 - **External events** (Velké ceny in other cities, Panonia). Keep them on the page? They make up most of the 1url links and can't be auto-discovered, so they will always need a pasted URL.
 - **Homepage news.** Replace it with `/embed/novinky` too, or keep it hand-written as editorial content.
+
+# Our own presentation of Tournament Calculator results
+
+## Goal
+
+The league, TOP and IMP přebor rounds, Bavlnka and the small swiss tournaments are scored in
+Tournament Calculator (TC). Today the results page only takes the winner from them and links to
+TC's own presentation. Instead, show the full results in this app, in the same look as the
+skupinovky: standings, rounds, a pair's or team's scorecard, and every board with the deal
+viewer and double dummy. TC's page stays available as a link.
+
+## Decision: read TC's files live, do not import them
+
+The database keeps only the URL of each export, as it does now (`results_events.url`,
+`prebor_rounds.url`, `bavlnka_tournaments.results_url`). The page downloads TC's files when it
+opens.
+
+- TC uploads the files again after every correction and every few minutes during play. An
+  import would have to be re-run each time, and the league lasts all season.
+- Nothing can go stale, and there is no migration.
+- The cost is that we depend on TC's undocumented format. Saved exports as test fixtures catch
+  a change in a new TC version.
+
+## What a TC export contains
+
+A folder of gzipped JSON files. TC's `main.js` always asks for `<name>.json.gz`.
+
+| File | Content |
+| --- | --- |
+| `settings.json.gz` | name, `TournamentType` (0 pairs, 2 teams), boards, rounds, `LiveResults`, `LastPlayedRound`, `DataVersion` |
+| `results.json.gz` | overall standings (`Results[]`: `Place`, `Participant`, `Result._pointsDecimal`) |
+| `o{session}-{round}.json.gz` | one round's results (in the league: matches and segments) |
+| `h{participant}.json.gz` | one pair's or team's history: rounds, opponents, scores on every board |
+| `p{board}.json.gz` | one board: PBN with `[Ability]`/`[Minimax]`, all scores, averages |
+| `s{table}-{session}-{round}-{segment}.json.gz` | one league table's segment, board by board |
+| `butler{n}-….json.gz`, `vp.json.gz` | league butler rankings and the VP table |
+
+The format comes from .NET serialization: numbers arrive as `_pointsDecimal` or as
+`BigInteger` with `_sign`, dates as `/Date(ms+0200)/`, and a person's `_pid.__type` tells
+registered players from guests. `bavlnkaParseTournamentCalculator` in `api/bavlnka.php`
+already reads `results.json`.
+
+## Design
+
+- **Loader** `frontend/src/tc/`: `fetchTc(base, file)` downloads the file and unpacks it with
+  `DecompressionStream('gzip')`, then removes the BOM. Mappers turn each file into our own
+  types (`TcStandings`, `TcRound`, `TcHistory`, `TcBoard`). Views never see TC's raw fields.
+- **Access.** Exports on `vysledky.bkpraha.cz/prezentace` are on the same site. Bavlnka on
+  `bridge.zdenektomis.eu` sends no CORS header. Add `Access-Control-Allow-Origin: *` there with
+  `.htaccess`. A proxy `/api/tc?url=`, limited to those two hosts, is the fallback if that
+  doesn't work.
+- **Routes** go by our record, not by the TC path: `/turnaj/{eventId}` for events,
+  `/prebor/{slug}/kolo/{n}`, and `/bavlnka/{date}`. Subpages: `…/kolo/{r}`, `…/par/{n}`,
+  `…/rozdani/{b}`, and for teams `…/zapas/{table}`. The API returns the export URL with the
+  record. Links in `ResultsEventRow`, the přebor ranking and the Bavlnka ranking point here.
+  TC's page stays as a "Původní výsledky" link.
+- **Reuse:** `BoardPartial`, `BoardCardsPartial`, `DoubleDummyPartial`, `MinimaxPartial`,
+  `BoardPlay` (bridge-play) and `BoardStepper`. The PBN parsing comes from `model/PBN.ts`.
+  Boards without `[Ability]` get double dummy from `bridge-dds-wasm`, as in the editor, but
+  only in the viewer and without saving anything.
+- **Live.** When `LiveResults` is set, reload every `RefreshEverySeconds` and only when
+  `DataVersion` changes. A round that is still being played gets the "probíhá" label used
+  elsewhere.
+
+## Steps
+
+1. **Fixtures and loader.** Save one complete export of each kind into
+   `frontend/tests/fixtures/tc/`: Bavlnka (pairs, %), TOP (pairs, %), IMP (swiss, IMP → VP)
+   and the league (teams). Then write the loader, the mappers and their tests. Add the CORS
+   header on `bridge.zdenektomis.eu`.
+2. **Pairs: standings and a pair's page.** Standings come from `results.json` and a pair's
+   page from `h{n}.json`: each board with the opponents, contract, lead, score and %, with
+   round totals. This covers Bavlnka and TOP.
+3. **Boards.** `p{b}.json`: the deal, double dummy and all scores with % or IMP. Use the
+   stepper between boards.
+4. **Swiss (IMP přebor).** Round results from `o{s}-{r}.json`: who played whom, IMP and VP,
+   and the order after each round. The pair page shows the VP per round.
+5. **Links from our pages.** Results page, přebor ranking, Bavlnka ranking, and the "live
+   results" link of a running přebor round. Add the route meta and both languages.
+6. **Teams (league).** Standings, round matches (`o`), a match's segments board by board
+   (`s`), and a team's history (`h`). Butler rankings are optional.
+7. **Check against TC's own page** for one event of each kind, on a phone too.
+
+Steps 1–5 cover Bavlnka, TOP and IMP. Step 6 is about as much work again.
+
+## Open questions
+
+- **Older exports.** Some old Bavlnkas have only `results.json` (no `.gz`, and maybe no `h` or
+  `p` files). Show the standings only, or link straight to TC?
+- **Giborg results** have no boards. They keep the link to their own page.
+- **Settings we follow.** TC has dozens of display settings (`ShowLeads`,
+  `ShowContractsNotTricks`, `ShowClubs` …). Pick a fixed look, or follow the few that change
+  what the page means?
