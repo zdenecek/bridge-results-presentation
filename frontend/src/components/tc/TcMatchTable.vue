@@ -34,18 +34,29 @@
             <router-link v-else :to="pairLink(side.number)" :title="side.name">{{ tcInitialsName(side) }}</router-link>
           </td>
           <td class="num stacked vp-pair">
-            <template v-if="!m.ns.sitOut && m.ew && !m.ew.sitOut"><span>{{ m.impsNs }}</span><span>{{ m.impsEw }}</span></template>
+            <router-link v-if="linkable(m)" :to="matchLink(m)" class="match-link">
+              <span>{{ m.impsNs }}</span><span>{{ m.impsEw }}</span>
+            </router-link>
           </td>
-          <td class="num wide-only">{{ m.ns.sitOut || !m.ew || m.ew.sitOut ? '' : `${m.impsNs} : ${m.impsEw}` }}</td>
+          <td class="num wide-only">
+            <router-link v-if="linkable(m)" :to="matchLink(m)" :title="$t('tc.showMatch')">{{ m.impsNs }} : {{ m.impsEw }}</router-link>
+          </td>
           <td class="num stacked vp-pair">
-            <span :class="{ strong: m.resultNs > m.resultEw }">{{ m.ns.sitOut ? '' : vp(m.resultNs) }}</span>
-            <span :class="{ strong: m.resultEw > m.resultNs }">{{ !m.ew || m.ew.sitOut ? '' : vp(m.resultEw) }}</span>
+            <component :is="linkable(m) ? 'router-link' : 'span'" :to="linkable(m) ? matchLink(m) : undefined" class="match-link">
+              <span :class="{ strong: m.resultNs > m.resultEw }">{{ m.ns.sitOut ? '' : vp(m.resultNs) }}</span>
+              <span :class="{ strong: m.resultEw > m.resultNs }">{{ !m.ew || m.ew.sitOut ? '' : vp(m.resultEw) }}</span>
+            </component>
           </td>
           <td class="num wide-only score" :class="{ strong: m.resultNs > m.resultEw }">
-            <template v-if="!m.ns.sitOut">{{ vp(m.resultNs) }}<tc-bar :value="m.resultNs" :max="20" /></template>
+            <template v-if="!m.ns.sitOut">
+              <router-link v-if="linkable(m)" :to="matchLink(m)" class="plain">{{ vp(m.resultNs) }}</router-link>
+              <template v-else>{{ vp(m.resultNs) }}</template><tc-bar :value="m.resultNs" :max="20" />
+            </template>
           </td>
           <td class="num wide-only score" :class="{ strong: m.resultEw > m.resultNs }">
-            <template v-if="m.ew && !m.ew.sitOut">{{ vp(m.resultEw) }}<tc-bar :value="m.resultEw" :max="20" /></template>
+            <template v-if="m.ew && !m.ew.sitOut">
+              <router-link v-if="linkable(m)" :to="matchLink(m)" class="plain">{{ vp(m.resultEw) }}</router-link><tc-bar :value="m.resultEw" :max="20" />
+            </template>
           </td>
           <td v-if="hasAdjustments" class="num">{{ adjustments(m) }}</td>
         </tr>
@@ -75,7 +86,17 @@ const props = defineProps<{
   jack?: JackPbn | null;
   /** First board of the round, to read Jack's systems at each robot table. */
   firstBoard?: number;
+  /** The round, for links to each match's own page. */
+  round?: number;
 }>();
+
+const played = (m: TcMatch) => !m.ns.sitOut && !!m.ew && !m.ew.sitOut;
+/** Players' matches open on their own page; Jack's have no scorecards to fall back on. */
+const linkable = (m: TcMatch) => played(m) && !!props.round && !props.isRobot?.(m);
+
+function matchLink(m: TcMatch) {
+  return { name: props.source.routes.match, params: { ...props.source.params, match: String(props.round), table: m.table } };
+}
 
 const vp = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -149,5 +170,15 @@ function pairLink(pair: number) {
 
 td.score {
   white-space: nowrap;
+}
+
+.match-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.plain {
+  color: inherit;
 }
 </style>

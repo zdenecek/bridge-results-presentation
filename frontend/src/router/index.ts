@@ -41,6 +41,7 @@ import TcPairView from "@/views/tc/TcPairView.vue";
 import TcBoardsView from "@/views/tc/TcBoardsView.vue";
 import TcCrosstableView from "@/views/tc/TcCrosstableView.vue";
 import TcMatchesView from "@/views/tc/TcMatchesView.vue";
+import TcMatchView from "@/views/tc/TcMatchView.vue";
 
 /** The pages of one Tournament Calculator export under `base`. */
 function tcRoutes(base: string, standings: string, prefix: string, title: () => string): RouteRecordRaw[] {
@@ -51,6 +52,7 @@ function tcRoutes(base: string, standings: string, prefix: string, title: () => 
         { path: `${base}/rozdani/:board(\\d+|all)?`, name: `${prefix}-boards`, component: TcBoardsView, meta },
         { path: `${base}/krizova`, name: `${prefix}-cross`, component: TcCrosstableView, meta },
         { path: `${base}/zapasy/:match(\\d+)?`, name: `${prefix}-matches`, component: TcMatchesView, meta },
+        { path: `${base}/zapasy/:match(\\d+)/stul/:table`, name: `${prefix}-match`, component: TcMatchView, meta },
     ];
 }
 
@@ -160,6 +162,12 @@ const routes: Array<RouteRecordRaw> = [
         path: "/prebor/:slug/kolo/:round(\\d+)/zapasy/:match(\\d+)?",
         name: "tc-prebor-matches",
         component: TcMatchesView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)/zapasy/:match(\\d+)/stul/:table",
+        name: "tc-prebor-match",
+        component: TcMatchView,
         meta: { title: () => t("routes.prebor") },
     },
     {

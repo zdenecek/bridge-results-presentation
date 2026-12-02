@@ -19,13 +19,13 @@
           <h3>{{ $t('tc.matchesOfRound', { n: round.round }) }}<span v-if="round.boards" class="muted"> · {{ $t('common.board') }} {{ round.boards }}</span></h3>
           <tc-table-menu v-if="split.robots.length" class="menu" show="showRobotMatches" />
           <tc-match-table v-if="together" :matches="[...split.field, ...split.robots]" :source="source" :is-followed="isFollowed"
-                          :is-robot="isRobot" :jack="jack" :first-board="firstBoard" />
+                          :is-robot="isRobot" :jack="jack" :first-board="firstBoard" :round="round.round" />
           <p v-else-if="!split.field.length" class="empty">{{ $t('tc.notPlayedYet') }}</p>
-          <tc-match-table v-else :matches="split.field" :source="source" :is-followed="isFollowed" />
+          <tc-match-table v-else :matches="split.field" :source="source" :is-followed="isFollowed" :round="round.round" />
           <template v-if="!together && settings.showRobotMatches && split.robots.length">
             <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
             <tc-match-table :matches="split.robots" :source="source" :is-followed="isFollowed"
-                            :is-robot="() => true" :jack="jack" :first-board="firstBoard" />
+                            :is-robot="() => true" :jack="jack" :first-board="firstBoard" :round="round.round" />
           </template>
         </section>
 
@@ -95,6 +95,7 @@ const roundState = ref<'loading' | 'loaded' | 'error'>('loading');
 const histories = shallowRef<TcHistory[]>([]);
 const vpScale = ref<TcVpStep[]>([]);
 const jack = shallowRef<JackPbn | null>(null);
+
 const firstBoard = computed(() => Number(/^\d+/.exec(round.value?.boards ?? '')?.[0]) || undefined);
 
 const current = computed(() => {

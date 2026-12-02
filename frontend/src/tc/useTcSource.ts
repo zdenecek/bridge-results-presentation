@@ -19,7 +19,7 @@ export interface TcSource {
     overall?: { to: RouteLocationRaw; label: string };
     /** Route params shared by all pages of this export. */
     params: Record<string, string>;
-    routes: { standings: string; pair: string; boards: string; cross: string; matches: string };
+    routes: { standings: string; pair: string; boards: string; cross: string; matches: string; match: string };
 }
 
 const exports = new Map<string, TcExport>();
@@ -57,7 +57,7 @@ async function preborRound(slug: string, number: number): Promise<TcSource> {
         back: { to: { name: "prebor-ranking", params: { slug } }, label: t("tc.backTo", { title }) },
         overall: { to: { name: "prebor-ranking", params: { slug } }, label: t("tc.overall") },
         params: { slug, round: String(number) },
-        routes: { standings: "tc-prebor-round", pair: "tc-prebor-pair", boards: "tc-prebor-boards", cross: "tc-prebor-cross", matches: "tc-prebor-matches" },
+        routes: { standings: "tc-prebor-round", pair: "tc-prebor-pair", boards: "tc-prebor-boards", cross: "tc-prebor-cross", matches: "tc-prebor-matches", match: "tc-prebor-match" },
     };
 }
 
@@ -96,7 +96,7 @@ async function bavlnka(date: string): Promise<TcSource> {
         back: { to: { name: "bavlnka-ranking" }, label: t("tc.backTo", { title: t("tc.bavlnkaRanking") }) },
         overall: { to: { name: "bavlnka-ranking" }, label: t("tc.bavlnkaRanking") },
         params: { date },
-        routes: { standings: "tc-bavlnka", pair: "tc-bavlnka-pair", boards: "tc-bavlnka-boards", cross: "tc-bavlnka-cross", matches: "tc-bavlnka-matches" },
+        routes: { standings: "tc-bavlnka", pair: "tc-bavlnka-pair", boards: "tc-bavlnka-boards", cross: "tc-bavlnka-cross", matches: "tc-bavlnka-matches", match: "tc-bavlnka-match" },
     };
 }
 
