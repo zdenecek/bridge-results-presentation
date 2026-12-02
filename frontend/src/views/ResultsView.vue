@@ -163,9 +163,10 @@ h1 {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 10px 16px;
-  background: white;
-  color: var(--suit-black);
+  padding: 14px 18px;
+  background: var(--warm);
+  color: var(--ink);
+  font-size: 1.0625rem;
   border-radius: 10px;
   text-decoration: none;
   font-weight: 600;

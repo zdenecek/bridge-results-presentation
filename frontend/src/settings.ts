@@ -23,10 +23,12 @@ export interface Settings {
     showRobots: boolean;
     /** Robot tables in one table with the players' instead of their own. */
     robotsTogether: boolean;
+    /** Jack's matches in the round results; off unless asked for. */
+    showRobotMatches: boolean;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false, showRobotMatches: false };
 }
 
 function read(): Settings {

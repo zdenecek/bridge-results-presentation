@@ -254,10 +254,11 @@ function sides(row: Raw): { ns: TcParticipant[]; ew: TcParticipant[] } {
     return row["OpenRoom"] === false ? { ns: guest, ew: host } : { ns: host, ew: guest };
 }
 
-export function mapBoard(value: unknown): TcBoard {
+/** `number` is the board asked for: while a round is live, TC publishes the scores without the deal. */
+export function mapBoard(value: unknown, requested?: number): TcBoard {
     const groups = list(obj(value)["ScoringGroups"]);
     const first = groups[0] ?? {};
-    const number = Number(obj(first["Distribution"])["Number"]) || 0;
+    const number = Number(obj(first["Distribution"])["Number"]) || requested || 0;
     const tcPbn = typeof first["Pbn"] === "string" ? first["Pbn"] : "";
     const board = tcPbn ? parsePbnBoard(tcPbn) : oldHandRecord(obj(first["Distribution"])["_handRecord"], number);
     const pbn = tcPbn || (board ? boardPbn(board, number) : "");
