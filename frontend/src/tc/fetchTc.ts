@@ -101,7 +101,7 @@ export function tcExport(url: string, fetchFn: FetchFn = fetch): TcExport {
         event: () => load("settings", mapSettings),
         standings: () => load("results", mapStandings),
         history: (participant) => load(`h${participant}`, mapHistory),
-        board: (board) => load(`p${board}`, mapBoard),
+        board: (board) => load(`p${board}`, (raw) => mapBoard(raw, board)),
         round: (session, round) => load(`o${session}-${round}`, mapRound),
         vpTable: () => load("vp", mapVpTable),
         jack: () => {

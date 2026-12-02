@@ -2,10 +2,14 @@
   <div class="results-hero">
     <router-link v-if="source" :to="source.back.to" class="crumb">{{ source.back.label }}</router-link>
     <h1>{{ heading }}</h1>
+    <div v-if="live" class="live-banner" role="status">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="live-title">{{ $t('tc.liveNow') }}</span>
+      <span class="live-note">{{ liveNote }}</span>
+    </div>
     <p v-if="state === 'loading'" class="status">{{ $t('tc.loading') }}</p>
     <p v-else-if="state === 'error'" class="status">{{ $t('tc.error') }}</p>
     <p v-else-if="source" class="status">
-      <span v-if="live" class="live">{{ liveText }}</span>
       {{ status ?? source.subtitle }}
       <a :href="source.url" target="_blank" rel="noopener" class="original">{{ $t('tc.original') }}</a>
     </p>
@@ -56,23 +60,52 @@ function tabLink(tab: Tab) {
 }
 
 const live = computed(() => !!props.source && tcLive.live && tcLive.url === props.source.url);
-const liveText = computed(() => tcLive.updated
+const liveNote = computed(() => tcLive.updated
   ? t('tc.liveUpdated', { time: tcLive.updated.toLocaleTimeString(language.value === 'en' ? 'en-GB' : 'cs-CZ', { hour: '2-digit', minute: '2-digit' }) })
-  : t('tc.live'));
+  : t('tc.liveRefresh'));
 
 const heading = computed(() => props.title ?? props.source?.title ?? t('tc.default'));
 </script>
 
 <style scoped>
-.live {
-  display: inline-block;
-  margin-right: 10px;
-  padding: 1px 9px;
-  border-radius: 999px;
+.live-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin: 4px 0 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
   background: var(--warm);
   color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  box-shadow: inset 4px 0 0 #d93025;
+}
+
+.live-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.live-note {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.dot {
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #d93025;
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { animation: none; }
 }
 
 .original {

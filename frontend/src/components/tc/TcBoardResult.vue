@@ -4,7 +4,7 @@
 
     <div class="flex flex-column justify-center board-with-results">
       <BoardPartial v-if="board.board" :board="board.board" :number="board.number" />
-      <div v-else>{{ $t('tournament.boardUnavailable') }}</div>
+      <div v-else class="no-deal">{{ $t(event.live ? 'tc.dealAfterRound' : 'tournament.boardUnavailable') }}</div>
 
       <div class="tables">
         <tc-table-menu v-if="split.robots.length" class="menu" />
@@ -79,6 +79,10 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
 
 .menu {
   margin-bottom: -4px;
+}
+
+.no-deal {
+  color: var(--ink-muted);
 }
 
 .datum {

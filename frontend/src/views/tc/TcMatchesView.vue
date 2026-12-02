@@ -7,8 +7,9 @@
     <template #default>
       <div v-if="source && event" class="results-page tc">
         <nav class="pills" :aria-label="$t('tc.tabMatches')">
-          <router-link v-for="r in event.rounds" :key="r.round" :to="matchLink(r.round)" :class="{ active: r.round === current }">
-            {{ r.round }}
+          <router-link v-for="r in event.rounds" :key="r.round" :to="matchLink(r.round)" :class="{ active: r.round === current }"
+                       :title="r.live ? $t('tc.liveRound') : undefined">
+            {{ r.round }}<span v-if="r.live" class="live-dot" aria-hidden="true"></span>
           </router-link>
         </nav>
 
@@ -16,11 +17,12 @@
 
         <section v-if="round" class="card table-card">
           <h3>{{ $t('tc.matchesOfRound', { n: round.round }) }}<span v-if="round.boards" class="muted"> · {{ $t('common.board') }} {{ round.boards }}</span></h3>
-          <tc-table-menu v-if="split.robots.length" class="menu" />
+          <tc-table-menu v-if="split.robots.length" class="menu" show="showRobotMatches" />
           <tc-match-table v-if="together" :matches="[...split.field, ...split.robots]" :source="source" :is-followed="isFollowed"
                           :is-robot="isRobot" :jack="jack" :first-board="firstBoard" />
+          <p v-else-if="!split.field.length" class="empty">{{ $t('tc.notPlayedYet') }}</p>
           <tc-match-table v-else :matches="split.field" :source="source" :is-followed="isFollowed" />
-          <template v-if="!together && settings.showRobots && split.robots.length">
+          <template v-if="!together && settings.showRobotMatches && split.robots.length">
             <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
             <tc-match-table :matches="split.robots" :source="source" :is-followed="isFollowed"
                             :is-robot="() => true" :jack="jack" :first-board="firstBoard" />
@@ -98,7 +100,10 @@ const firstBoard = computed(() => Number(/^\d+/.exec(round.value?.boards ?? '')?
 const current = computed(() => {
   const n = Number(route.params.match);
   if (Number.isInteger(n) && n > 0) return n;
+  // During play TC already lists the next rounds with Jack's tables only; open the one being played.
   const rounds = event.value?.rounds ?? [];
+  const live = rounds.filter((r) => r.live);
+  if (live.length) return live[live.length - 1]!.round;
   return event.value?.lastPlayedRound ?? rounds[rounds.length - 1]?.round;
 });
 
@@ -136,7 +141,7 @@ const split = computed(() => {
   }
   return { field, robots };
 });
-const together = computed(() => settings.showRobots && settings.robotsTogether && split.value.robots.length > 0);
+const together = computed(() => settings.showRobotMatches && settings.robotsTogether && split.value.robots.length > 0);
 const isRobot = (m: TcMatch) => split.value.robots.includes(m);
 
 const after = computed(() => {
@@ -177,6 +182,16 @@ function pairLink(pair: number) {
 
 .muted {
   color: var(--ink-muted);
+}
+
+.live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: #d93025;
+  vertical-align: 2px;
 }
 
 .robots-head {

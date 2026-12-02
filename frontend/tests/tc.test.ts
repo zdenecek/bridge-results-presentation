@@ -380,3 +380,14 @@ describe("TC exports of older versions", () => {
         expect(mapSettings(old("settings")).kind).toBe("pairs");
     });
 });
+
+describe("TC live exports", () => {
+    it("keeps the board number when TC leaves the deal out", () => {
+        const p1 = raw("imp-02", "p1") as { ScoringGroups: Record<string, unknown>[] };
+        const live = { ScoringGroups: [{ ...p1.ScoringGroups[0], Distribution: null, Pbn: null, Number: 0 }] };
+        const board = mapBoard(live, 7);
+        expect(board.number).toBe(7);
+        expect(board.board).toBeUndefined();
+        expect(board.rows.length).toBeGreaterThan(0);
+    });
+});
