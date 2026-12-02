@@ -10,14 +10,14 @@ export type JackPbn = {
 
 const SEATS: PositionString[] = ["N", "E", "S", "W"];
 
-function normalizeVul(vul: string): string {
+export function normalizeVul(vul: string): string {
     const v = vul.trim().toUpperCase();
     if (v === "NS" || v === "EW") return v;
     if (v === "ALL" || v === "BOTH") return "All";
     return "None";
 }
 
-function parseDeal(deal: string): [string, string, string, string] | undefined {
+export function parseDeal(deal: string): [string, string, string, string] | undefined {
     const m = /^([NESW]):(.+)$/.exec(deal.trim());
     if (!m) return undefined;
     const hands = m[2]!.trim().split(/\s+/);
