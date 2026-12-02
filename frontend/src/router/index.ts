@@ -36,6 +36,11 @@ import PreborAdminView from "@/views/admin/PreborAdminView.vue";
 import ResultsAdminView from "@/views/admin/ResultsAdminView.vue";
 import BannerAdminView from "@/views/admin/BannerAdminView.vue";
 import TvSeatingsView from "@/views/TvSeatingsView.vue";
+import TcStandingsView from "@/views/tc/TcStandingsView.vue";
+import TcPairView from "@/views/tc/TcPairView.vue";
+import TcBoardsView from "@/views/tc/TcBoardsView.vue";
+import TcCrosstableView from "@/views/tc/TcCrosstableView.vue";
+import TcMatchesView from "@/views/tc/TcMatchesView.vue";
 
 const routes: Array<RouteRecordRaw> = [
     {
@@ -112,6 +117,36 @@ const routes: Array<RouteRecordRaw> = [
         path: "/prebor/:slug",
         name: "prebor-ranking",
         component: PreborRankingView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)",
+        name: "tc-prebor-round",
+        component: TcStandingsView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)/par/:pair(\\d+)?",
+        name: "tc-prebor-pair",
+        component: TcPairView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)/rozdani/:board(\\d+|all)?",
+        name: "tc-prebor-boards",
+        component: TcBoardsView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)/krizova",
+        name: "tc-prebor-cross",
+        component: TcCrosstableView,
+        meta: { title: () => t("routes.prebor") },
+    },
+    {
+        path: "/prebor/:slug/kolo/:round(\\d+)/zapasy/:match(\\d+)?",
+        name: "tc-prebor-matches",
+        component: TcMatchesView,
         meta: { title: () => t("routes.prebor") },
     },
     {

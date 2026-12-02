@@ -1,0 +1,223 @@
+<template>
+  <div class="table-scroll">
+    <table class="table table-results">
+      <thead>
+        <tr>
+          <sort-th :sort="sort" col="ns" class="stacked">{{ $t('common.pairs') }}</sort-th>
+          <sort-th :sort="sort" col="ns" class="wide-only">NS</sort-th>
+          <sort-th :sort="sort" col="ew" class="wide-only">EW</sort-th>
+          <sort-th :sort="sort" col="contract" class="contract">{{ $t('common.contract') }}</sort-th>
+          <sort-th :sort="sort" col="tricks" class="num wide-only">{{ $t('tc.tricks') }}</sort-th>
+          <sort-th :sort="sort" col="lead" class="optional">{{ $t('common.lead') }}</sort-th>
+          <sort-th :sort="sort" col="nsScore" class="num wide-only">NS</sort-th>
+          <sort-th :sort="sort" col="ewScore" class="num wide-only">EW</sort-th>
+          <sort-th :sort="sort" col="nsResult" class="num stacked">{{ unit }}</sort-th>
+          <sort-th :sort="sort" col="nsResult" class="num wide-only">{{ unit }} NS</sort-th>
+          <sort-th :sort="sort" col="ewResult" class="num wide-only">{{ unit }} EW</sort-th>
+          <th v-if="jack"><span class="visually-hidden">{{ $t('tc.replay') }}</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="(row, i) in sort.sorted.value" :key="i" :class="{ followed: rowFollowed(row), robot: isRobot?.(row) }">
+          <td class="col-name stacked">
+            <span v-for="side in (['ns', 'ew'] as const)" :key="side" class="line"
+                  :class="{ 'followed-name': row[side].some((p) => isFollowed(p)) }">
+              <span class="side">{{ side.toUpperCase() }}</span>
+              <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
+              <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)">{{ tcSurnames(p).join(' – ') }}</router-link>
+            </span>
+          </td>
+          <td v-for="side in (['ns', 'ew'] as const)" :key="side" class="col-name wide-only"
+              :class="{ 'followed-name': row[side].some((p) => isFollowed(p)) }">
+            <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
+            <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)" :title="p.name">{{ tcInitialsName(p) }}</router-link>
+          </td>
+          <template v-if="row.score?.artificial || !row.score">
+            <td class="muted stacked">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
+            <td colspan="5" class="muted wide-only">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
+          </template>
+          <template v-else>
+            <td class="contract-cell">
+              <contract-partial v-if="row.score.contract" :key="contractText(row.score)"
+                                :contract="contractText(row.score)" :declarer="row.score.declarer ?? ''" />
+              <span v-if="row.score.overtricks !== undefined" class="tricks stacked-inline">{{ formatResult(row.score.overtricks) }}</span>
+            </td>
+            <td class="num wide-only">{{ row.score.overtricks !== undefined ? formatResult(row.score.overtricks) : '' }}</td>
+            <td class="optional">
+              <template v-if="row.score.lead"><suit-partial :suit="row.score.lead[0]!" />{{ row.score.lead.slice(1) }}</template>
+            </td>
+            <td class="num wide-only">{{ (row.score.nsScore ?? 0) > 0 ? row.score.nsScore : '' }}</td>
+            <td class="num wide-only">{{ (row.score.nsScore ?? 0) < 0 ? -row.score.nsScore! : '' }}</td>
+          </template>
+          <td class="num stacked result-pair">
+            <span class="strong">{{ formatTcBoardResult(event, row.nsResult) }}</span>
+            <span>{{ formatTcBoardResult(event, row.ewResult) }}</span>
+          </td>
+          <td class="num strong wide-only score">{{ formatTcBoardResult(event, row.nsResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.nsResult" :max="100" /></td>
+          <td class="num wide-only score">{{ formatTcBoardResult(event, row.ewResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.ewResult" :max="100" /></td>
+          <td v-if="jack" class="replay">
+            <a v-if="replayUrl(row)" :href="replayUrl(row)" target="_blank" rel="noopener" :title="$t('tc.replayBbo')">▶</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import ContractPartial from '@/components/partial/ContractPartial.vue';
+import SuitPartial from '@/components/partial/SuitPartial.vue';
+import SortTh from '@/components/tc/SortTh.vue';
+import TcBar from '@/components/tc/TcBar.vue';
+import { tcInitialsName, tcSurnames } from '@/tc/names';
+import { formatContract, formatResult } from '@/model/Scoring';
+import { formatTcBoardResult } from '@/tc/format';
+import { contractRank } from '@/tc/follow';
+import { useSort } from '@/tc/useSort';
+import { TcBoard, TcBoardRow, TcEvent, TcParticipant, TcScore } from '@/tc/types';
+import { JackPbn } from '@/parse/JackPbnParser';
+import { jackGame, jackName, jackSystems } from '@/tc/jack';
+import { getBBOPlayUrl } from '@/utils/handviewers';
+import { TcSource } from '@/tc/useTcSource';
+
+const props = defineProps<{
+  rows: TcBoardRow[];
+  event: TcEvent;
+  source: TcSource;
+  isFollowed: (p: TcParticipant) => boolean;
+  /** Rows of TC's robot pairs: shown as Jack, greyed and without links. */
+  isRobot?: (row: TcBoardRow) => boolean;
+  /** Jack's games for the robot tables, to replay them in the BBO handviewer. */
+  jack?: JackPbn | null;
+  board?: TcBoard;
+}>();
+
+const unit = computed(() => props.event.scoring === 'mp' ? '%' : 'IMP');
+
+const names = (r: TcBoardRow, side: 'ns' | 'ew') => props.isRobot?.(r) ? robotName(r, side) : r[side].map((p) => p.name).join(', ');
+const sort = useSort(() => props.rows, {
+  ns: (r) => names(r, 'ns'),
+  ew: (r) => names(r, 'ew'),
+  contract: (r) => contractRank(r.score?.contract),
+  tricks: (r) => r.score?.overtricks,
+  lead: (r) => r.score?.lead,
+  nsScore: (r) => r.score?.nsScore,
+  ewScore: (r) => r.score?.nsScore === undefined ? undefined : -r.score.nsScore,
+  nsResult: (r) => r.nsResult,
+  ewResult: (r) => r.ewResult,
+});
+
+const rowFollowed = (r: TcBoardRow) => [...r.ns, ...r.ew].some((p) => props.isFollowed(p));
+
+function contractText(score: TcScore): string {
+  return score.contract ? formatContract(score.contract) : '';
+}
+
+function robotName(row: TcBoardRow, side: 'ns' | 'ew'): string {
+  const game = props.jack && props.board ? jackGame(props.jack, props.board.number, row) : undefined;
+  const systems = game ? { ns: game.systemNS, ew: game.systemEW }
+    : jackSystems(props.jack, props.board?.number, row.table);
+  return jackName(systems[side]);
+}
+
+function replayUrl(row: TcBoardRow): string | undefined {
+  if (!props.jack || !props.board?.board) return undefined;
+  const game = jackGame(props.jack, props.board.number, row);
+  return game ? getBBOPlayUrl(props.board.board, props.board.number, game.auction!, game.play!) : undefined;
+}
+
+function pairLink(pair: number) {
+  return { name: props.source.routes.pair, params: { ...props.source.params, pair: String(pair) } };
+}
+</script>
+
+<style scoped>
+.muted {
+  color: var(--ink-muted);
+}
+
+.col-name a,
+.col-name span {
+  display: block;
+}
+
+.robot td {
+  color: var(--ink-muted);
+}
+
+.replay a {
+  color: var(--felt);
+  text-decoration: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 520px) {
+  .optional {
+    display: none;
+  }
+}
+
+.stacked,
+.stacked-inline {
+  display: none;
+}
+
+.contract-cell {
+  white-space: nowrap;
+}
+
+.wide-only.col-name {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.result-pair span {
+  display: block;
+}
+
+.tricks {
+  margin-left: 6px;
+  color: var(--ink-muted);
+}
+
+.stacked .line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.stacked .side {
+  min-width: 1.6em;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* On a phone NS and EW share one column, one line each. */
+@media (max-width: 640px) {
+  .stacked {
+    display: table-cell;
+  }
+
+  .stacked-inline {
+    display: inline;
+  }
+
+  .wide-only {
+    display: none;
+  }
+}
+
+td.score {
+  white-space: nowrap;
+}
+</style>

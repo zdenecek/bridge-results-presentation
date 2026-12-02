@@ -8,7 +8,8 @@
     <p v-if="section.prebor?.liveRound" class="live">
       <span class="dot" aria-hidden="true"></span>
       <span>{{ $t('results.liveRound', { n: section.prebor.liveRound.number }) }}</span>
-      <a v-if="section.prebor.liveRound.url" :href="section.prebor.liveRound.url" target="_blank">{{ $t('results.liveResults') }} ›</a>
+      <router-link v-if="section.prebor.liveRound.url"
+                   :to="{ name: 'tc-prebor-round', params: { slug: section.prebor.slug, round: section.prebor.liveRound.number } }">{{ $t('results.liveResults') }} ›</router-link>
     </p>
     <template v-if="section.prebor?.lastRound">
       <p class="lead">
@@ -17,7 +18,8 @@
       </p>
       <p class="winner-line"><span class="trophy" aria-hidden="true">🏆</span><winner-names :winner="section.prebor.lastRound.winner" /></p>
       <div class="links">
-        <a v-if="section.prebor.lastRound.url" :href="section.prebor.lastRound.url" target="_blank">{{ $t('results.roundResults') }}</a>
+        <router-link v-if="section.prebor.lastRound.url"
+                     :to="{ name: 'tc-prebor-round', params: { slug: section.prebor.slug, round: section.prebor.lastRound.number } }">{{ $t('results.roundResults') }}</router-link>
         <router-link :to="{ name: 'prebor-ranking', params: { slug: section.prebor.slug } }">{{ $t('results.standings') }}</router-link>
       </div>
     </template>

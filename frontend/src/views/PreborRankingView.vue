@@ -14,7 +14,7 @@
       <div v-if="ranking" class="results-page ranking">
         <p v-for="live in ranking.live" :key="live.id" class="card live">
           <span>{{ $t('prebor.liveRound', { n: live.number }) }}</span>
-          <a v-if="live.url" :href="live.url" target="_blank">{{ $t('prebor.liveResults') }} ›</a>
+          <router-link v-if="live.url" :to="roundLink(live.number)">{{ $t('prebor.liveResults') }} ›</router-link>
         </p>
         <section class="card table-card">
           <h3>{{ $t('prebor.standings') }}</h3>
@@ -26,7 +26,7 @@
                   <th class="rank">{{ $t('common.rank') }}</th>
                   <th>{{ $t('prebor.pair') }}</th>
                   <th v-for="n in ranking.totalRounds" :key="n" class="num round wide">
-                    <a v-if="roundOf(n)?.url" :href="roundOf(n)!.url!" target="_blank" :title="formatDate(roundOf(n)!.date)">{{ $t('common.roundShort', { n }) }}</a>
+                    <router-link v-if="roundOf(n)?.url" :to="roundLink(n)" :title="formatDate(roundOf(n)!.date)">{{ $t('common.roundShort', { n }) }}</router-link>
                     <span v-else :title="roundOf(n) ? formatDate(roundOf(n)!.date) : undefined">{{ $t('common.roundShort', { n }) }}</span>
                   </th>
                   <th class="num">{{ $t('common.rounds') }}</th>
@@ -46,7 +46,7 @@
                         :class="{ dropped: resultOf(standing, n) && !resultOf(standing, n)!.counted }"
                         :title="titleOf(standing, n)">
                       <template v-if="resultOf(standing, n)">
-                        <a v-if="roundOf(n)?.url" :href="roundOf(n)!.url!" target="_blank" @click.stop>{{ formatScore(resultOf(standing, n)!.score) }}</a>
+                        <router-link v-if="roundOf(n)?.url" :to="roundLink(n)" @click.stop>{{ formatScore(resultOf(standing, n)!.score) }}</router-link>
                         <template v-else>{{ formatScore(resultOf(standing, n)!.score) }}</template>
                       </template>
                     </td>
@@ -60,8 +60,8 @@
                           <span class="round-no">{{ $t('common.round', { n: result.number }) }}</span>
                           <span class="round-date">{{ roundOf(result.number) ? formatShortDate(roundOf(result.number)!.date) : '' }}</span>
                           <span class="round-place">{{ $t('prebor.roundPlace', { rank: result.rank, pairs: roundOf(result.number)?.pairs ?? '' }) }}</span>
-                          <a v-if="roundOf(result.number)?.url" class="round-score" :href="roundOf(result.number)!.url!"
-                             target="_blank" @click.stop>{{ formatScore(result.score) }}</a>
+                          <router-link v-if="roundOf(result.number)?.url" class="round-score" :to="roundLink(result.number)"
+                                       @click.stop>{{ formatScore(result.score) }}</router-link>
                           <span v-else class="round-score">{{ formatScore(result.score) }}</span>
                           <span v-if="result.lineup !== standing.name" class="round-lineup">{{ result.lineup }}</span>
                         </li>
@@ -80,7 +80,7 @@
             <ul class="played">
               <li v-for="round in ranking.rounds" :key="round.id">
                 <span>{{ $t('common.roundDate', { n: round.number, date: formatDate(round.date) }) }}</span>
-                <a v-if="round.url" :href="round.url" target="_blank">{{ $t('common.results') }}</a>
+                <router-link v-if="round.url" :to="roundLink(round.number)">{{ $t('common.results') }}</router-link>
               </li>
             </ul>
           </section>
@@ -134,6 +134,10 @@ const status = computed(() => {
 function toggle(name: string) {
   if (open.has(name)) open.delete(name);
   else open.add(name);
+}
+
+function roundLink(n: number) {
+  return { name: 'tc-prebor-round', params: { slug: String(route.params.slug), round: String(n) } };
 }
 
 function roundOf(n: number) {

@@ -2,7 +2,7 @@ import { Board, PositionString } from "@/model/Board";
 import { Strain } from "@/model/Scoring";
 import { normalizeVul, parseDeal } from "@/parse/JackPbnParser";
 import {
-    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding,
+    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep,
 } from "./types";
 
 // TC writes its .NET objects as they are; only the fields read here are typed.
@@ -37,6 +37,12 @@ export function tcNumber(value: unknown): number {
     if (typeof value === "number") return value;
     const decimal = obj(value)["_pointsDecimal"];
     return typeof decimal === "number" ? decimal : 0;
+}
+
+/** TC writes -10000 where it has no value. */
+function optional(value: unknown): number | undefined {
+    const n = tcNumber(value);
+    return value === null || value === undefined || n <= -10000 ? undefined : n;
 }
 
 /** `/Date(1794412500000+0100)/` → ISO time. */
@@ -128,6 +134,7 @@ export function mapSettings(value: unknown): TcEvent {
         refreshSeconds: typeof raw["RefreshEverySeconds"] === "number" && raw["RefreshEverySeconds"] > 0
             ? raw["RefreshEverySeconds"] : 30,
         dataVersion: str(raw["DataVersion"]) || null,
+        pbnHeader: typeof raw["PbnHeader"] === "string" && raw["PbnHeader"].trim() ? raw["PbnHeader"] : null,
     };
 }
 
@@ -142,6 +149,7 @@ export function mapStandings(value: unknown): TcStanding[] {
             rankTo: place + (tied.get(place) ?? 1) - 1,
             participant: mapParticipant(r["Participant"]),
             score: tcNumber(r["Result"]),
+            adjustment: tcNumber(r["AdjustmentsSum"]),
         };
     });
 }
@@ -152,17 +160,20 @@ export function mapHistory(value: unknown): TcHistory {
         participant: mapParticipant(raw["Participant"]),
         place: Number(raw["Place"]) || 0,
         score: tcNumber(raw["Result"]),
+        adjustment: tcNumber(raw["AdjustmentsSum"]),
         rounds: list(raw["Rounds"]).map((r) => ({
             session: Number(r["Session"]),
             round: Number(r["Round"]),
             table: str(r["Table"]),
             opponents: list(r["Opponents"]).map(mapParticipant),
             result: tcNumber(r["Result"]),
+            adjustment: tcNumber(r["AdjustmentsSum"]),
             boards: list(r["Scores"]).map((s) => ({
                 board: Number(s["Board"]),
                 side: s["Line"] === 1 ? "EW" : "NS",
                 score: mapScore(s["Score"]) ?? {},
                 result: tcNumber(s["Result"]),
+                ...(optional(s["BoardDatum"]) !== undefined && { datum: optional(s["BoardDatum"]) }),
             })),
         })),
     };
@@ -197,7 +208,8 @@ function sides(row: Raw): { ns: TcParticipant[]; ew: TcParticipant[] } {
 export function mapBoard(value: unknown): TcBoard {
     const groups = list(obj(value)["ScoringGroups"]);
     const first = groups[0] ?? {};
-    const board = parsePbnBoard(typeof first["Pbn"] === "string" ? first["Pbn"] : "");
+    const pbn = typeof first["Pbn"] === "string" ? first["Pbn"] : "";
+    const board = parsePbnBoard(pbn);
     const rows: TcBoardRow[] = groups.flatMap((g) => list(g["Scores"]).map((s) => ({
         session: Number(s["Session"]),
         round: Number(s["Round"]),
@@ -210,8 +222,9 @@ export function mapBoard(value: unknown): TcBoard {
     return {
         number: Number(obj(first["Distribution"])["Number"]) || 0,
         ...(board && { board }),
-        nsAverage: tcNumber(first["NsAverage"]),
-        ewAverage: tcNumber(first["WeAverage"]),
+        pbn,
+        ...(optional(first["NsAverage"]) !== undefined && { nsAverage: optional(first["NsAverage"]) }),
+        ...(optional(first["WeAverage"]) !== undefined && { ewAverage: optional(first["WeAverage"]) }),
         rows,
     };
 }
@@ -231,6 +244,17 @@ export function mapRound(value: unknown): TcRound {
             impsEw: tcNumber(m["Sum1We"]),
             resultNs: tcNumber(m["ResultNs"]),
             resultEw: tcNumber(m["ResultWe"]),
+            adjustmentNs: tcNumber(m["AdjustmentsSumNs"]),
+            adjustmentEw: tcNumber(m["AdjustmentsSumWe"]),
         })),
     };
+}
+
+/** `vp.json`: one "10.24 : 9.76" per IMP difference from 0. */
+export function mapVpTable(value: unknown): TcVpStep[] {
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((line, imps) => {
+        const m = /^\s*([\d.]+)\s*:\s*([\d.]+)\s*$/.exec(String(line));
+        return m ? [{ imps, winner: Number(m[1]), loser: Number(m[2]) }] : [];
+    });
 }

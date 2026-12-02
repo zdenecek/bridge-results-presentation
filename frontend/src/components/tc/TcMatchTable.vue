@@ -1,0 +1,153 @@
+<template>
+  <div class="table-scroll">
+    <table class="table">
+      <thead>
+        <tr>
+          <sort-th :sort="sort" col="table">{{ $t('common.table') }}</sort-th>
+          <sort-th :sort="sort" col="ns" class="stacked">{{ $t('common.pairs') }}</sort-th>
+          <sort-th :sort="sort" col="ns" class="wide-only">NS</sort-th>
+          <sort-th :sort="sort" col="ew" class="wide-only">EW</sort-th>
+          <sort-th :sort="sort" col="imps" class="num stacked">{{ $t('tc.imps') }}</sort-th>
+          <sort-th :sort="sort" col="imps" class="num wide-only">{{ $t('tc.imps') }}</sort-th>
+          <sort-th :sort="sort" col="vpNs" class="num stacked">{{ $t('tc.vp') }}</sort-th>
+          <sort-th :sort="sort" col="vpNs" class="num wide-only">{{ $t('tc.vp') }} NS</sort-th>
+          <sort-th :sort="sort" col="vpEw" class="num wide-only">{{ $t('tc.vp') }} EW</sort-th>
+          <th v-if="hasAdjustments" class="num">{{ $t('tc.adjustment') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="m in sort.sorted.value" :key="m.table"
+            :class="{ followed: isFollowed(m.ns) || isFollowed(m.ew ?? undefined), robot: isRobot?.(m) }">
+          <td class="muted">{{ m.table }}</td>
+          <td class="col-name stacked">
+            <span v-for="(side, i) in [m.ns, m.ew]" :key="i" class="line" :class="{ 'followed-name': isFollowed(side ?? undefined) }">
+              <span class="side">{{ i ? 'EW' : 'NS' }}</span>
+              <span v-if="!side || side.sitOut" class="muted">{{ $t('tc.bye') }}</span>
+              <span v-else-if="isRobot?.(m)">{{ robotName(m, i ? 'ew' : 'ns') }}</span>
+              <router-link v-else :to="pairLink(side.number)">{{ tcSurnames(side).join(' – ') }}</router-link>
+            </span>
+          </td>
+          <td v-for="(side, i) in [m.ns, m.ew]" :key="i" class="col-name wide-only"
+              :class="{ 'followed-name': isFollowed(side ?? undefined) }">
+            <span v-if="!side || side.sitOut" class="muted">{{ $t('tc.bye') }}</span>
+            <span v-else-if="isRobot?.(m)">{{ robotName(m, i ? 'ew' : 'ns') }}</span>
+            <router-link v-else :to="pairLink(side.number)" :title="side.name">{{ tcInitialsName(side) }}</router-link>
+          </td>
+          <td class="num stacked vp-pair">
+            <template v-if="!m.ns.sitOut && m.ew && !m.ew.sitOut"><span>{{ m.impsNs }}</span><span>{{ m.impsEw }}</span></template>
+          </td>
+          <td class="num wide-only">{{ m.ns.sitOut || !m.ew || m.ew.sitOut ? '' : `${m.impsNs} : ${m.impsEw}` }}</td>
+          <td class="num stacked vp-pair">
+            <span :class="{ strong: m.resultNs > m.resultEw }">{{ m.ns.sitOut ? '' : vp(m.resultNs) }}</span>
+            <span :class="{ strong: m.resultEw > m.resultNs }">{{ !m.ew || m.ew.sitOut ? '' : vp(m.resultEw) }}</span>
+          </td>
+          <td class="num wide-only score" :class="{ strong: m.resultNs > m.resultEw }">
+            <template v-if="!m.ns.sitOut">{{ vp(m.resultNs) }}<tc-bar :value="m.resultNs" :max="20" /></template>
+          </td>
+          <td class="num wide-only score" :class="{ strong: m.resultEw > m.resultNs }">
+            <template v-if="m.ew && !m.ew.sitOut">{{ vp(m.resultEw) }}<tc-bar :value="m.resultEw" :max="20" /></template>
+          </td>
+          <td v-if="hasAdjustments" class="num">{{ adjustments(m) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import SortTh from '@/components/tc/SortTh.vue';
+import TcBar from '@/components/tc/TcBar.vue';
+import { tcInitialsName, tcSurnames } from '@/tc/names';
+import { formatNumber } from '@/i18n';
+import { useSort } from '@/tc/useSort';
+import { TcMatch, TcParticipant } from '@/tc/types';
+import { TcSource } from '@/tc/useTcSource';
+import { JackPbn } from '@/parse/JackPbnParser';
+import { jackName, jackSystems } from '@/tc/jack';
+
+const props = defineProps<{
+  matches: TcMatch[];
+  source: TcSource;
+  isFollowed: (p: TcParticipant | undefined) => boolean;
+  /** Matches of TC's robot pairs: shown as Jack, greyed and without links. */
+  isRobot?: (m: TcMatch) => boolean;
+  jack?: JackPbn | null;
+  /** First board of the round, to read Jack's systems at each robot table. */
+  firstBoard?: number;
+}>();
+
+const vp = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const sort = useSort(() => props.matches, {
+  table: (m) => -Number(/(\d+)$/.exec(m.table)?.[1] ?? 0),
+  ns: (m) => props.isRobot?.(m) ? robotName(m, 'ns') : m.ns.name,
+  ew: (m) => props.isRobot?.(m) ? robotName(m, 'ew') : m.ew?.name ?? '',
+  imps: (m) => m.impsNs - m.impsEw,
+  vpNs: (m) => m.resultNs,
+  vpEw: (m) => m.resultEw,
+});
+
+function robotName(m: TcMatch, side: 'ns' | 'ew'): string {
+  return jackName(jackSystems(props.jack, props.firstBoard, m.table)[side]);
+}
+
+const hasAdjustments = computed(() => props.matches.some((m) => m.adjustmentNs || m.adjustmentEw));
+const adjustments = (m: TcMatch) => m.adjustmentNs || m.adjustmentEw ? `${vp(m.adjustmentNs)} : ${vp(m.adjustmentEw)}` : '';
+
+function pairLink(pair: number) {
+  return { name: props.source.routes.pair, params: { ...props.source.params, pair: String(pair) } };
+}
+</script>
+
+<style scoped>
+.muted {
+  color: var(--ink-muted);
+}
+
+.robot td {
+  color: var(--ink-muted);
+}
+
+.stacked {
+  display: none;
+}
+
+.wide-only.col-name {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.vp-pair span {
+  display: block;
+}
+
+.stacked .line {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.stacked .side {
+  min-width: 1.6em;
+  color: var(--faint);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* On a phone NS and EW share one column, one line each. */
+@media (max-width: 640px) {
+  .stacked {
+    display: table-cell;
+  }
+
+  .wide-only {
+    display: none;
+  }
+}
+
+td.score {
+  white-space: nowrap;
+}
+</style>

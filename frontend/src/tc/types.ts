@@ -41,6 +41,8 @@ export interface TcEvent {
     refreshSeconds: number;
     /** Changes with every upload; the export is unchanged while it stays the same. */
     dataVersion: string | null;
+    /** Start of a PBN file, as TC writes it before the boards. */
+    pbnHeader: string | null;
 }
 
 export interface TcStanding {
@@ -48,6 +50,8 @@ export interface TcStanding {
     rankTo: number;
     participant: TcParticipant;
     score: number;
+    /** Penalties and bonuses of the director, already in `score`. */
+    adjustment: number;
 }
 
 export type TcSide = "NS" | "EW";
@@ -70,6 +74,8 @@ export interface TcHistoryBoard {
     score: TcScore;
     /** % on the board, or IMPs in the swiss and teams. */
     result: number;
+    /** The board's datum, when TC exports it in private scores. */
+    datum?: number;
 }
 
 export interface TcHistoryRound {
@@ -79,6 +85,7 @@ export interface TcHistoryRound {
     opponents: TcParticipant[];
     /** Sum of % on the round's boards, or VP. */
     result: number;
+    adjustment: number;
     boards: TcHistoryBoard[];
 }
 
@@ -86,6 +93,7 @@ export interface TcHistory {
     participant: TcParticipant;
     place: number;
     score: number;
+    adjustment: number;
     rounds: TcHistoryRound[];
 }
 
@@ -103,8 +111,11 @@ export interface TcBoardRow {
 export interface TcBoard {
     number: number;
     board?: Board;
-    nsAverage: number;
-    ewAverage: number;
+    /** The board's PBN as TC wrote it. */
+    pbn: string;
+    /** TC's board average, the datum in IMP events; missing in exports of older TC versions. */
+    nsAverage?: number;
+    ewAverage?: number;
     rows: TcBoardRow[];
 }
 
@@ -116,6 +127,8 @@ export interface TcMatch {
     impsEw: number;
     resultNs: number;
     resultEw: number;
+    adjustmentNs: number;
+    adjustmentEw: number;
 }
 
 export interface TcRound {
@@ -125,4 +138,11 @@ export interface TcRound {
     boards: string;
     start: string | null;
     matches: TcMatch[];
+}
+
+/** One line of TC's VP scale: the VP of both sides for an IMP difference. */
+export interface TcVpStep {
+    imps: number;
+    winner: number;
+    loser: number;
 }

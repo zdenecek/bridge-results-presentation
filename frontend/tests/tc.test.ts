@@ -4,7 +4,12 @@ import { gunzipSync } from "zlib";
 import { describe, expect, it } from "vitest";
 import { nsScore } from "@/model/Scoring";
 import { fetchTc, tcBase, tcExport, TcFileMissing } from "@/tc/fetchTc";
-import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings, tcDate } from "@/tc/mapTc";
+import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
+import { standingsByRound, tcDatum } from "@/tc/progress";
+import { tcInitialsName, tcSurnames } from "@/tc/names";
+import { jackGame, jackName, jackSystems, tcPbn } from "@/tc/jack";
+import { splitRobots } from "@/tc/robots";
+import { parseJackPbn } from "@/parse/JackPbnParser";
 
 const FIXTURES = join(__dirname, "fixtures", "tc");
 const EXPORTS = ["bavlnka-1013", "top-02", "imp-02", "liga"];
@@ -223,5 +228,115 @@ describe("TC loader", () => {
         tc.clear();
         await tc.event();
         expect(s.requested).toHaveLength(2);
+    });
+});
+
+describe("Jack's play for the robot tables", () => {
+    const jack = parseJackPbn(gunzipSync(readFileSync(join(FIXTURES, "imp-02", "jack.pbn.gz"))).toString("utf-8"));
+    const event = mapSettings(raw("imp-02", "settings"));
+
+    it("finds the game of every robot table", () => {
+        let found = 0;
+        for (const p of files("imp-02", "p")) {
+            const board = mapBoard(raw("imp-02", p));
+            for (const row of splitRobots(board, event).robots) {
+                const game = jackGame(jack, board.number, row);
+                expect(game, `board ${board.number} ${row.table}`).toBeDefined();
+                expect(game!.auction).toBeTruthy();
+                if (row.score?.contract !== "pass") expect(game!.play!.length).toBeGreaterThan(0);
+                found++;
+            }
+        }
+        expect(found).toBe(480);
+    });
+
+    it("gives nothing for a table whose result differs", () => {
+        const board = mapBoard(raw("imp-02", "p1"));
+        const row = splitRobots(board, event).robots[0]!;
+        expect(jackGame(jack, board.number, { ...row, table: "B99" })).toBeUndefined();
+        expect(jackGame(jack, board.number + 1, row)).toBeUndefined();
+    });
+
+    it("names robot pairs after Jack and its convention card", () => {
+        const board = mapBoard(raw("imp-02", "p23"));
+        const row = splitRobots(board, event).robots.find((r) => r.table === "B1")!;
+        const game = jackGame(jack, 23, row)!;
+        expect(jackSystems(jack, 23, "B1")).toEqual({ ns: game.systemNS, ew: game.systemEW });
+        expect(jackName(game.systemNS)).toBe(`Jack (${game.systemNS})`);
+        expect(jackName(undefined)).toBe("Jack");
+        expect(jackSystems(null, 23, "B1")).toEqual({});
+    });
+
+    it("builds a PBN of the boards with TC's header", () => {
+        const boards = files("imp-02", "p").map((p) => mapBoard(raw("imp-02", p))).sort((a, b) => a.number - b.number);
+        const file = tcPbn(event, boards);
+        expect(file.name).toBe("IMPový přebor BK Praha - 2. kolo - podzim 2026.pbn");
+        expect(file.text.startsWith("% PBN")).toBe(true);
+        expect(file.text.match(/\[Board "/g)).toHaveLength(24);
+    });
+});
+
+describe("TC progress", () => {
+    const histories = (e: string) => files(e, "h").map((h) => mapHistory(raw(e, h)));
+
+    it("ends with TC's own places", () => {
+        for (const e of ["bavlnka-1013", "top-02", "imp-02"]) {
+            const event = mapSettings(raw(e, "settings"));
+            const hs = histories(e).filter((h) => !h.participant.sitOut);
+            const byRound = standingsByRound(hs, event);
+            for (const h of hs) {
+                const last = byRound.get(h.participant.number)!.at(-1)!;
+                expect(last.place, `${e} pair ${h.participant.number}`).toBeLessThanOrEqual(h.place);
+                expect(last.placeTo, `${e} pair ${h.participant.number}`).toBeGreaterThanOrEqual(h.place);
+                expect(last.total).toBeCloseTo(h.score, 1);
+            }
+        }
+    });
+
+    it("rebuilds the IMP datum of every board", () => {
+        const boards = files("imp-02", "p").map((p) => mapBoard(raw("imp-02", p)));
+        const datums = boards.map((b) => tcDatum(b));
+        expect(datums.filter((d) => d === undefined)).toHaveLength(0);
+        expect(tcDatum(boards.find((b) => b.number === 1)!)).toBeGreaterThanOrEqual(-470);
+    });
+
+    it("reads the VP scale", () => {
+        const vp = mapVpTable(raw("imp-02", "vp"));
+        expect(vp[0]).toEqual({ imps: 0, winner: 10, loser: 10 });
+        expect(vp[1]).toEqual({ imps: 1, winner: 10.61, loser: 9.39 });
+        expect(vp.at(-1)!.winner).toBe(20);
+    });
+});
+
+describe("TC datum", () => {
+    it("reads the datum when TC exports it and ignores -10000", () => {
+        const p1 = raw("imp-02", "p1") as { ScoringGroups: Record<string, unknown>[] };
+        expect(mapBoard(p1).nsAverage).toBeUndefined();
+        const exported = { ScoringGroups: [{ ...p1.ScoringGroups[0], NsAverage: -460, WeAverage: 460 }] };
+        const board = mapBoard(exported);
+        expect(board.nsAverage).toBe(-460);
+        expect(tcDatum(board)).toBe(-460);
+
+        const h1 = raw("imp-02", "h1") as { Rounds: { Scores: Record<string, unknown>[] }[] };
+        expect(mapHistory(h1).rounds[0]!.boards[0]!.datum).toBeUndefined();
+        h1.Rounds[0]!.Scores[0]!["BoardDatum"] = -460;
+        expect(mapHistory(h1).rounds[0]!.boards[0]!.datum).toBe(-460);
+    });
+});
+
+describe("TC short names", () => {
+    it("keeps only the surnames of a pair", () => {
+        const pair = mapStandings(raw("bavlnka-1013", "results"))[0]!.participant;
+        expect(tcSurnames(pair)).toEqual(pair.people.map((p) => p.last));
+        const team = mapStandings(raw("liga", "results"))[0]!.participant;
+        expect(tcSurnames(team)).toEqual([team.name]);
+    });
+});
+
+describe("TC initials", () => {
+    it("writes a pair as initials and surnames", () => {
+        const pair = mapStandings(raw("bavlnka-1013", "results"))[0]!.participant;
+        const [a, b] = pair.people;
+        expect(tcInitialsName(pair)).toBe(`${a!.first[0]}. ${a!.last} – ${b!.first[0]}. ${b!.last}`);
     });
 });
