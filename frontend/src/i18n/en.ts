@@ -335,6 +335,8 @@ const en: Messages = {
         liveNow: "Live – the round is being played",
         liveRefresh: "results so far, refreshes by itself",
         robotsTogether: "Together with the players",
+        frequency: "Frequency of results",
+        compactPairs: "NS and EW stacked on a phone",
         tableOptions: "Table options",
         showRobots: "Show robots",
         crossLoading: "Loading every pair's results…",

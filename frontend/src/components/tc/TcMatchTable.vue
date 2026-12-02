@@ -1,6 +1,6 @@
 <template>
   <div class="table-scroll">
-    <table class="table">
+    <table class="table" :class="{ compact: settings.compactPairs }">
       <thead>
         <tr>
           <sort-th :sort="sort" col="table">{{ $t('common.table') }}</sort-th>
@@ -66,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+import { settings } from '@/settings';
 import { computed } from 'vue';
 import SortTh from '@/components/tc/SortTh.vue';
 import TcBar from '@/components/tc/TcBar.vue';
@@ -157,13 +158,13 @@ function pairLink(pair: number) {
   font-weight: 600;
 }
 
-/* On a phone NS and EW share one column, one line each. */
+/* On a phone NS and EW share one column, one line each, unless turned off in the table menu. */
 @media (max-width: 640px) {
-  .stacked {
+  .compact .stacked {
     display: table-cell;
   }
 
-  .wide-only {
+  .compact .wide-only {
     display: none;
   }
 }

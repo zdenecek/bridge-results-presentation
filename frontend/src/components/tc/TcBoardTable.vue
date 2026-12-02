@@ -1,6 +1,6 @@
 <template>
   <div class="table-scroll">
-    <table class="table table-results">
+    <table class="table table-results" :class="{ compact: settings.compactPairs }">
       <thead>
         <tr>
           <sort-th :sort="sort" col="ns" class="stacked">{{ $t('common.pairs') }}</sort-th>
@@ -11,7 +11,7 @@
           <sort-th :sort="sort" col="lead" class="optional">{{ $t('common.lead') }}</sort-th>
           <sort-th :sort="sort" col="nsScore" class="num wide-only">NS</sort-th>
           <sort-th :sort="sort" col="ewScore" class="num wide-only">EW</sort-th>
-          <sort-th :sort="sort" col="nsResult" class="num stacked">{{ unit }}</sort-th>
+          <sort-th :sort="sort" col="nsResult" class="num stacked">{{ event.scoring === 'mp' ? unit : `${unit} NS` }}</sort-th>
           <sort-th :sort="sort" col="nsResult" class="num wide-only">{{ unit }} NS</sort-th>
           <sort-th :sort="sort" col="ewResult" class="num wide-only">{{ unit }} EW</sort-th>
           <th v-if="jack"><span class="visually-hidden">{{ $t('tc.replay') }}</span></th>
@@ -51,7 +51,7 @@
           </template>
           <td class="num stacked result-pair">
             <span class="strong">{{ formatTcBoardResult(event, row.nsResult) }}</span>
-            <span>{{ formatTcBoardResult(event, row.ewResult) }}</span>
+            <span v-if="event.scoring === 'mp'">{{ formatTcBoardResult(event, row.ewResult) }}</span>
           </td>
           <td class="num strong wide-only score">{{ formatTcBoardResult(event, row.nsResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.nsResult" :max="100" /></td>
           <td class="num wide-only score">{{ formatTcBoardResult(event, row.ewResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.ewResult" :max="100" /></td>
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { settings } from '@/settings';
 import { computed } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
@@ -202,17 +203,17 @@ function pairLink(pair: number) {
   font-weight: 600;
 }
 
-/* On a phone NS and EW share one column, one line each. */
+/* On a phone NS and EW share one column, one line each, unless turned off in the table menu. */
 @media (max-width: 640px) {
-  .stacked {
+  .compact .stacked {
     display: table-cell;
   }
 
-  .stacked-inline {
+  .compact .stacked-inline {
     display: inline;
   }
 
-  .wide-only {
+  .compact .wide-only {
     display: none;
   }
 }

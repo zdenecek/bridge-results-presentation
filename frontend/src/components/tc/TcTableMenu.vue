@@ -3,12 +3,17 @@
     <button type="button" class="more-btn" :aria-expanded="open" :aria-label="$t('tc.tableOptions')" :title="$t('tc.tableOptions')"
             @click="open = !open">⋯</button>
     <div v-if="open" class="more-menu" role="menu">
+      <label class="check" role="menuitemcheckbox" :aria-checked="settings.compactPairs">
+        <input v-model="settings.compactPairs" type="checkbox"> {{ $t('tc.compactPairs') }}
+      </label>
+      <template v-if="robots">
       <label class="check" role="menuitemcheckbox" :aria-checked="settings[show]">
         <input v-model="settings[show]" type="checkbox"> {{ $t('tc.showRobots') }}
       </label>
       <label class="check" :class="{ disabled: !settings[show] }" role="menuitemcheckbox" :aria-checked="settings.robotsTogether">
         <input v-model="settings.robotsTogether" type="checkbox" :disabled="!settings[show]"> {{ $t('tc.robotsTogether') }}
       </label>
+      </template>
     </div>
   </div>
 </template>
@@ -18,7 +23,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { settings } from '@/settings';
 
 /** Which setting shows Jack's tables here: boards and round results have their own. */
-withDefaults(defineProps<{ show?: 'showRobots' | 'showRobotMatches' }>(), { show: 'showRobots' });
+withDefaults(defineProps<{ show?: 'showRobots' | 'showRobotMatches'; robots?: boolean }>(), { show: 'showRobots', robots: true });
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);

@@ -17,7 +17,7 @@
 
         <section v-if="round" class="card table-card">
           <h3>{{ $t('tc.matchesOfRound', { n: round.round }) }}<span v-if="round.boards" class="muted"> · {{ $t('common.board') }} {{ round.boards }}</span></h3>
-          <tc-table-menu v-if="split.robots.length" class="menu" show="showRobotMatches" />
+          <tc-table-menu class="menu" show="showRobotMatches" :robots="split.robots.length > 0" />
           <tc-match-table v-if="together" :matches="[...split.field, ...split.robots]" :source="source" :is-followed="isFollowed"
                           :is-robot="isRobot" :jack="jack" :first-board="firstBoard" :round="round.round" />
           <p v-else-if="!split.field.length" class="empty">{{ $t('tc.notPlayedYet') }}</p>
