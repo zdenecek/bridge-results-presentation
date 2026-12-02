@@ -48,6 +48,14 @@
           <input v-model="settings.showDd" type="checkbox">
           <span>{{ $t('settings.showDd') }}</span>
         </label>
+        <label class="check">
+          <input v-model="settings.showRobots" type="checkbox">
+          <span>{{ $t('settings.showRobots') }}</span>
+        </label>
+        <label class="check">
+          <input v-model="settings.robotsTogether" type="checkbox" :disabled="!settings.showRobots">
+          <span>{{ $t('settings.robotsTogether') }}</span>
+        </label>
         <div class="field">
           <span>{{ $t('settings.order') }}</span>
           <div class="segmented" role="radiogroup">

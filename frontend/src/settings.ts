@@ -19,10 +19,14 @@ export interface Settings {
     resultsOrder: ResultsOrder;
     /** "auto" follows the device. */
     theme: ThemeChoice;
+    /** Tables of Tournament Calculator's stand-in robot pairs on the boards. */
+    showRobots: boolean;
+    /** Robot tables in one table with the players' instead of their own. */
+    robotsTogether: boolean;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto" };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false };
 }
 
 function read(): Settings {

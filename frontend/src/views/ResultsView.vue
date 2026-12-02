@@ -4,10 +4,11 @@
       <div class="results-hero">
         <h1>{{ $t('results.title') }} <span class="season">{{ seasonLabel(season) }}</span></h1>
         <div v-if="liveRounds.length" class="live-rounds">
-          <a v-for="live in liveRounds" :key="live.slug" :href="live.url ?? undefined" target="_blank" class="live-round">
+          <component :is="live.url ? 'router-link' : 'span'" v-for="live in liveRounds" :key="live.slug" class="live-round"
+                     :to="live.url ? { name: 'tc-prebor-round', params: { slug: live.slug, round: live.number } } : undefined">
             <span class="live-text"><span class="dot" aria-hidden="true"></span>{{ $t('results.liveRoundOf', { n: live.number, title: live.title }) }}</span>
             <span v-if="live.url" class="live-link">{{ $t('results.liveResults') }} ›</span>
-          </a>
+          </component>
         </div>
         <div v-if="page && season !== current" class="seasons" role="navigation" :aria-label="$t('results.seasons')">
           <router-link v-for="s in page.seasons" :key="s" :to="s === current ? { name: 'home' } : { name: 'results', params: { season: s } }"

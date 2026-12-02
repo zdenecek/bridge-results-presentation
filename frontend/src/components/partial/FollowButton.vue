@@ -1,5 +1,5 @@
 <template>
-  <button type="button" class="follow-button" :class="{ on: active, small }" :aria-pressed="active" @click="$emit('toggle')">
+  <button type="button" class="follow-button" :class="{ on: active, small, quiet }" :aria-pressed="active" @click="$emit('toggle')">
     <svg viewBox="0 0 20 20" aria-hidden="true">
       <path d="M10 2.2l2.4 5 5.4.7-4 3.8 1 5.4L10 14.5l-4.8 2.6 1-5.4-4-3.8 5.4-.7z"
             :fill="active ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ active: boolean; label: string; activeLabel: string; small?: boolean }>();
+defineProps<{ active: boolean; label: string; activeLabel: string; small?: boolean; quiet?: boolean }>();
 defineEmits<{ toggle: [] }>();
 </script>
 
@@ -49,6 +49,29 @@ defineEmits<{ toggle: [] }>();
 .follow-button.small {
   padding: 2px 9px 2px 6px;
   font-size: 0.8125rem;
+}
+
+/* Text and a star, no pill: for pages where following is a side option. */
+.follow-button.quiet {
+  padding: 2px 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.follow-button.quiet:hover {
+  border-color: transparent;
+  background: none;
+  color: var(--felt);
+}
+
+.follow-button.quiet.on {
+  color: var(--ink-muted);
+}
+
+.follow-button.quiet.on svg {
+  color: var(--followed-edge);
 }
 
 .follow-button.small svg {

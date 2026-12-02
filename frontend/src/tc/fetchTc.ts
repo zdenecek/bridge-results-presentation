@@ -1,5 +1,7 @@
-import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings } from "./mapTc";
-import { TcBoard, TcEvent, TcHistory, TcRound, TcStanding } from "./types";
+import { JackPbn, parseJackPbn } from "@/parse/JackPbnParser";
+import { JACK_FILE } from "./jack";
+import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings, mapVpTable } from "./mapTc";
+import { TcBoard, TcEvent, TcHistory, TcRound, TcStanding, TcVpStep } from "./types";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -39,6 +41,16 @@ export async function fetchTc(base: string, name: string, fetchFn: FetchFn = fet
     throw new TcFileMissing(`${base}${name}.json.gz`);
 }
 
+/** A text file of the export, or null when there is none. */
+export async function fetchTcText(base: string, file: string, fetchFn: FetchFn = fetch): Promise<string | null> {
+    const response = await fetchFn(base + file, { cache: "no-cache" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const plain = bytes[0] === 0x1f && bytes[1] === 0x8b ? await gunzip(bytes) : bytes;
+    return new TextDecoder("utf-8").decode(plain).replace(/^\uFEFF/, "");
+}
+
 export interface TcExport {
     base: string;
     event(): Promise<TcEvent>;
@@ -46,6 +58,9 @@ export interface TcExport {
     history(participant: number): Promise<TcHistory>;
     board(board: number): Promise<TcBoard>;
     round(session: number, round: number): Promise<TcRound>;
+    vpTable(): Promise<TcVpStep[]>;
+    /** Jack's games with bidding and play, when someone uploaded them; null otherwise. */
+    jack(): Promise<JackPbn | null>;
     /** Forgets downloaded files, for reloading a live event. */
     clear(): void;
 }
@@ -53,6 +68,7 @@ export interface TcExport {
 export function tcExport(url: string, fetchFn: FetchFn = fetch): TcExport {
     const base = tcBase(url);
     let cache = new Map<string, Promise<unknown>>();
+    let jack: Promise<JackPbn | null> | undefined;
     const load = <T>(name: string, map: (raw: unknown) => T): Promise<T> => {
         let file = cache.get(name);
         if (!file) {
@@ -69,6 +85,13 @@ export function tcExport(url: string, fetchFn: FetchFn = fetch): TcExport {
         history: (participant) => load(`h${participant}`, mapHistory),
         board: (board) => load(`p${board}`, mapBoard),
         round: (session, round) => load(`o${session}-${round}`, mapRound),
-        clear: () => { cache = new Map(); },
+        vpTable: () => load("vp", mapVpTable),
+        jack: () => {
+            jack ??= fetchTcText(base, JACK_FILE, fetchFn)
+                .then((text) => text ? parseJackPbn(text) : null)
+                .catch(() => null);
+            return jack;
+        },
+        clear: () => { cache = new Map(); jack = undefined; },
     };
 }
