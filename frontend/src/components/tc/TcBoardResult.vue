@@ -8,7 +8,6 @@
         <div v-else class="no-deal">{{ $t(event.live ? 'tc.dealAfterRound' : 'tournament.boardUnavailable') }}</div>
         <p v-if="datum !== undefined" class="datum">{{ $t('tc.datum', { value: datum }) }}</p>
         <p v-else-if="board.nsAverage !== undefined" class="datum">{{ $t('common.averageValue', { value: board.nsAverage }) }}</p>
-        <tc-board-frequency v-if="shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
       </div>
 
       <div class="tables">
@@ -21,6 +20,7 @@
           <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed"
                           :is-robot="() => true" :jack="jack" :board="board" />
         </template>
+        <tc-board-frequency v-if="shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
       </div>
     </div>
   </div>
