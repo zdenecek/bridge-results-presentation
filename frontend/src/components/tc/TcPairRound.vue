@@ -11,7 +11,7 @@
         </template>
       </span>
       <span class="round-result">
-        {{ summary }}
+        <span class="score">{{ summary }}<tc-bar v-if="!bye" :value="barValue" :max="event.scoring === 'mp' ? 100 : 20" /></span>
         <span v-if="round.adjustment" class="adjustment">{{ $t('tc.adjustment') }} {{ signed(round.adjustment) }}</span>
         <span v-if="after" class="after">{{ $t('tc.afterRound', { place: placeText, total: formatTcScore(event, after.total) }) }}</span>
       </span>
@@ -45,7 +45,7 @@
             </td>
             <td class="num">{{ points(b) ?? '' }}</td>
             <td v-if="hasDatum" class="num muted optional">{{ b.datum ?? '' }}</td>
-            <td class="num strong">{{ formatTcBoardResult(event, b.result) }}</td>
+            <td class="num strong score">{{ formatTcBoardResult(event, b.result) }}<tc-bar v-if="event.scoring === 'mp'" :value="b.result" :max="100" /></td>
           </tr>
         </tbody>
       </table>
@@ -58,6 +58,7 @@ import { computed } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import SortTh from '@/components/tc/SortTh.vue';
+import TcBar from '@/components/tc/TcBar.vue';
 import { formatNumber, t } from '@/i18n';
 import { formatContract, formatResult } from '@/model/Scoring';
 import { formatTcBoardResult, formatTcScore } from '@/tc/format';
@@ -83,6 +84,11 @@ const signed = (v: number) => (v > 0 ? '+' : '') + formatNumber(v, { maximumFrac
 
 const bye = computed(() => props.round.opponents.length > 0 && props.round.opponents.every((o) => o.sitOut));
 const opponents = computed(() => props.round.opponents.filter((o) => !o.sitOut));
+
+/** The round's % in pairs, its VP in the swiss. */
+const barValue = computed(() => props.event.scoring === 'mp'
+  ? (props.round.boards.length ? props.round.result / props.round.boards.length : 0)
+  : props.round.result);
 
 const summary = computed(() => {
   const e = props.event;
@@ -152,6 +158,10 @@ function pairLink(pair: number) {
   gap: 2px 12px;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+.score {
+  white-space: nowrap;
 }
 
 .round-head .after,
