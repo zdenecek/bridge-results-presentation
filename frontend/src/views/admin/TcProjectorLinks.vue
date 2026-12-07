@@ -4,6 +4,7 @@
     <router-link :to="{ name: `${prefix}-tv-sitting`, params }" target="_blank">rozpis</router-link>
     <template v-if="results">
       · <router-link :to="{ name: `${prefix}-tv-round`, params }" target="_blank">výsledky kola</router-link>
+      (<router-link :to="{ name: `${prefix}-tv-round`, params, query: { poradi: '0' } }" target="_blank">bez pořadí</router-link>)
     </template>
   </span>
 </template>

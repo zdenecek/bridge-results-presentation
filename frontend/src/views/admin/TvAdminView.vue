@@ -4,7 +4,7 @@
       <h3>Televize a projektor</h3>
       <p class="muted">
         Obrazovky na promítání v klubu. Odkazy jsou jen tady, hráči je na webu nevidí. Otevřou se v nové kartě:
-        dvojklik zapne celou obrazovku, šipky ← → přepínají kola a obrazovka se sama obnovuje.
+        dvojklik zapne celou obrazovku, šipky ← → přepínají kola.
       </p>
       <label class="check"><input v-model="all" type="checkbox"> ukázat i dohrané soutěže</label>
     </section>
