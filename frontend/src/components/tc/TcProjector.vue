@@ -1,11 +1,11 @@
 <template>
   <div ref="root" class="projector" :class="{ idle }" :style="{ '--s': scale }" @dblclick="fullscreen" @mousemove="wake">
-    <header>
+    <div class="head">
       <h1>{{ title }}</h1>
       <p class="sub">
         <span v-if="live" class="dot" aria-hidden="true"></span>{{ subtitle }}
       </p>
-    </header>
+    </div>
     <p v-if="message" class="message">{{ message }}</p>
     <div v-else ref="body" class="body" :class="{ 'with-aside': !!$slots.aside }">
       <div class="main" :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
@@ -15,10 +15,10 @@
       </div>
       <aside v-if="$slots.aside" class="aside"><slot name="aside" /></aside>
     </div>
-    <footer>
+    <div class="foot">
       <span>{{ footer }}</span>
       <span v-if="pages > 1">{{ $t('tc.tvPages', { page: page + 1, pages }) }}</span>
-    </footer>
+    </div>
   </div>
 </template>
 
@@ -144,7 +144,7 @@ function fullscreen() {
   cursor: none;
 }
 
-header {
+.head {
   flex: none;
   margin-bottom: 1.8vh;
   text-align: center;
@@ -163,9 +163,9 @@ h1 {
   justify-content: center;
   gap: 0.6em;
   margin: 0.5vh 0 0;
-  color: var(--green);
+  color: #444;
   font-size: 3.8vh;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .dot {
@@ -173,11 +173,6 @@ h1 {
   height: 2vh;
   border-radius: 50%;
   background: #d93025;
-  animation: pulse 1.6s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% { opacity: 0.3; }
 }
 
 .body {
@@ -197,8 +192,19 @@ h1 {
   gap: 0 2.4vw;
 }
 
+/* A second table goes under the first, where a wide screen has room to spare. */
+.body.with-aside {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2.6vh;
+}
+
+.with-aside .main {
+  flex: none;
+}
+
 .aside {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 0;
 }
 
@@ -216,7 +222,7 @@ h1 {
   font-size: 3.6vh;
 }
 
-footer {
+.foot {
   flex: none;
   display: flex;
   justify-content: space-between;
@@ -234,27 +240,21 @@ footer {
 
 .projector :deep(th) {
   padding: 0.25em 0.45em;
-  border-bottom: 0.12em solid #222;
-  color: #444;
+  border-bottom: 1px solid #999;
+  color: #666;
   font-size: 0.72em;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 .projector :deep(td) {
   padding: 0.28em 0.45em;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid #eee;
   line-height: 1.2;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
-}
-
-.projector :deep(tbody tr:nth-child(even) td) {
-  background: #f4f7f4;
 }
 
 .projector :deep(.num) {
@@ -275,6 +275,6 @@ footer {
 }
 
 .projector :deep(.win) {
-  color: var(--green);
+  color: inherit;
 }
 </style>
