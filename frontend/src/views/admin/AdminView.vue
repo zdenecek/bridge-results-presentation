@@ -48,6 +48,7 @@ const tabs = [
   { name: 'admin-prebor', label: 'Přebory', matches: ['admin-prebor'] },
   { name: 'admin-results', label: 'Výsledky', matches: ['admin-results'] },
   { name: 'admin-banner', label: 'Pozvánka', matches: ['admin-banner'] },
+  { name: 'admin-tv', label: 'Televize', matches: ['admin-tv'] },
 ];
 
 const password = ref('');
