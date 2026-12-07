@@ -4,7 +4,7 @@ import { gunzipSync } from "zlib";
 import { describe, expect, it } from "vitest";
 import { nsScore } from "@/model/Scoring";
 import { fetchTc, tcBase, tcExport, TcFileMissing } from "@/tc/fetchTc";
-import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapSitting, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
+import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapSitting, mapStandings, mapVpTable, tcBoardCount, tcDate } from "@/tc/mapTc";
 import { standingsByRound, tcCurrentRound, tcDatum, tcNextSitting } from "@/tc/progress";
 import { tcInitialsName, tcSurnames } from "@/tc/names";
 import { jackGame, jackName, jackSystems, tcPbn } from "@/tc/jack";
@@ -399,9 +399,16 @@ describe("TC teams", () => {
         expect(seg.guest.name).toBe("TRUMF");
         expect(seg.open.ns.people.map((p) => p.last)).toEqual(["Kurka", "Svoboda"]);
         expect(seg.boards).toHaveLength(14);
-        expect(seg.boards.reduce((s, b) => s + Math.max(0, b.impsHost), 0)).toBe(seg.impsHost);
-        expect(seg.boards.reduce((s, b) => s + Math.max(0, b.impsGuest), 0)).toBe(seg.impsGuest);
+        expect(seg.boards.reduce((s, b) => s + b.impsHost, 0)).toBe(seg.impsHost);
+        expect(seg.boards.reduce((s, b) => s + b.impsGuest, 0)).toBe(seg.impsGuest);
+        expect(seg.boards.find((b) => b.board === 2)).toMatchObject({ impsHost: 0, impsGuest: 12 });
         expect(seg.boards[0]!.open?.contract).toBeDefined();
+    });
+
+    it("counts the boards of a round", () => {
+        expect(tcBoardCount("85-112")).toBe(28);
+        expect(tcBoardCount("1-14, 15-28")).toBe(28);
+        expect(tcBoardCount("7")).toBe(1);
     });
 
     it("reads the parts of league matches", () => {

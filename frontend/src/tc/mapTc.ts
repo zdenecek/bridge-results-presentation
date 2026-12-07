@@ -338,8 +338,8 @@ export function mapSegment(value: unknown): TcSegment {
             asPlayed: Number(b["BoardAsPlayed"]) || Number(b["Board"]),
             open: b["ScoreNs"] ? mapScore(obj(b["ScoreNs"])["NsScore"]) : null,
             closed: b["ScoreWe"] ? mapScore(obj(b["ScoreWe"])["NsScore"]) : null,
-            impsHost: tcNumber(b["ImpsHost1"]),
-            impsGuest: tcNumber(b["ImpsGuest1"]),
+            impsHost: Math.max(0, tcNumber(b["ImpsHost1"])),
+            impsGuest: Math.max(0, tcNumber(b["ImpsGuest1"])),
         })),
         impsHost: tcNumber(raw["ResultHostSegment1"]),
         impsGuest: tcNumber(raw["ResultGuestSegment1"]),
@@ -385,4 +385,12 @@ export function mapSitting(value: unknown): TcSitting {
             })),
         })),
     };
+}
+
+/** How many boards TC's "1-28" or "1-14, 15-28" names. */
+export function tcBoardCount(boards: string): number {
+    return boards.split(",").reduce((sum, part) => {
+        const m = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/.exec(part);
+        return m ? sum + (m[2] ? Number(m[2]) - Number(m[1]) + 1 : 1) : sum;
+    }, 0);
 }

@@ -23,7 +23,7 @@
               <span v-if="!r.match.ew || r.match.ew.sitOut" class="muted">{{ $t('tc.bye') }}</span><template v-else>{{ r.match.ew.name }}</template>
             </td>
             <td v-for="n in parts" :key="n" class="num part" :class="{ playing: segment(r.match, n)?.live, muted: !segment(r.match, n)?.started }">
-              <template v-if="!r.bye">{{ partText(r.match, n) }}</template>
+              <template v-if="!r.bye">{{ partText(r.match, n) }}<span v-if="partScored(r.match, n) !== undefined" class="progress" aria-hidden="true"><span v-for="b in boardsPerPart" :key="b" :class="{ scored: b <= partScored(r.match, n)! }"></span></span></template>
             </td>
             <td class="num strong">{{ r.bye ? '' : `${r.match.impsNs} : ${r.match.impsEw}` }}</td>
             <td class="num">{{ r.match.ns.sitOut ? '' : vp(r.match.resultNs) }}</td>
@@ -65,6 +65,7 @@ import { useTcSource } from '@/tc/useTcSource';
 import { tcCurrentRound } from '@/tc/progress';
 import { projectorFooter, useProjectorRound } from '@/tc/projector';
 import { formatTcRank } from '@/tc/format';
+import { tcBoardCount } from '@/tc/mapTc';
 import { TcMatch, TcRound, TcStanding } from '@/tc/types';
 
 const { source, tc, event, state } = useTcSource({ poll: true });
@@ -123,6 +124,17 @@ function partText(m: TcMatch, n: number): string {
   return g?.started ? `${g.impsNs} : ${g.impsEw}` : '–';
 }
 
+/** Boards scored in a part still being played: one block each in its bar. */
+const boardsPerPart = computed(() => {
+  const total = tcBoardCount(data.value?.boards ?? '');
+  return total ? total / Math.max(1, parts.value.length) : 0;
+});
+function partScored(m: TcMatch, n: number): number | undefined {
+  const g = segment(m, n);
+  if (!live.value || !g?.started || !boardsPerPart.value || g.boardsCounted >= boardsPerPart.value) return undefined;
+  return g.boardsCounted;
+}
+
 const hasAdjustments = computed(() => rows.value.some((r) => r.match.adjustmentNs || r.match.adjustmentEw));
 const adjustment = (m: TcMatch) => m.adjustmentNs || m.adjustmentEw ? `${vp(m.adjustmentNs)} : ${vp(m.adjustmentEw)}` : '';
 
@@ -144,6 +156,32 @@ watch([source, subtitle], () => {
 /* The part being played: a faint warm tint. */
 td.part.playing {
   background: #fdf6ee;
+}
+
+/* A thin bar along the bottom of a part in play, a block a board, so the last few left stand out. */
+td.part {
+  position: relative;
+  min-width: 5.6em;
+}
+
+.progress {
+  position: absolute;
+  left: 0.45em;
+  right: 0.45em;
+  bottom: 0.2em;
+  display: flex;
+  gap: 0.1em;
+  height: 0.28em;
+}
+
+.progress > span {
+  flex: 1;
+  border-radius: 0.04em;
+  background: #e6e0d8;
+}
+
+.progress > span.scored {
+  background: #a07444;
 }
 
 th.part,
