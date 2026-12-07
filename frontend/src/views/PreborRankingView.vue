@@ -63,7 +63,7 @@
                           <router-link v-if="roundOf(result.number)?.url" class="round-score" :to="roundLink(result.number)"
                                        @click.stop>{{ formatScore(result.score) }}</router-link>
                           <span v-else class="round-score">{{ formatScore(result.score) }}</span>
-                          <span v-if="result.lineup !== standing.name" class="round-lineup">{{ result.lineup }}</span>
+                          <span v-if="!samePlayers(result.lineup, standing.name)" class="round-lineup">{{ result.lineup }}</span>
                         </li>
                       </ul>
                     </td>
@@ -153,6 +153,12 @@ function titleOf(standing: PreborStanding, n: number): string | undefined {
   const round = roundOf(n);
   if (!result || !round) return undefined;
   return `${formatDate(round.date)}: ${tr('prebor.roundPlace', { rank: result.rank, pairs: round.pairs })}, ${result.lineup}`;
+}
+
+/** "A - B" and "B - A" are the same lineup. */
+function samePlayers(a: string, b: string): boolean {
+  const players = (s: string) => s.split(' - ').map((x) => x.trim()).sort().join('\n');
+  return players(a) === players(b);
 }
 
 function formatShortDate(date: string): string {
