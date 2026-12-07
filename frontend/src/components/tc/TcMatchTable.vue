@@ -48,17 +48,17 @@
           </td>
           <td class="num stacked vp-pair">
             <component :is="linkable(m) ? 'router-link' : 'span'" :to="linkable(m) ? matchLink(m) : undefined" class="match-link">
-              <span :class="{ strong: m.resultNs > m.resultEw }">{{ m.ns.sitOut ? '' : vp(m.resultNs) }}</span>
-              <span :class="{ strong: m.resultEw > m.resultNs }">{{ !m.ew || m.ew.sitOut ? '' : vp(m.resultEw) }}</span>
+              <span>{{ m.ns.sitOut ? '' : vp(m.resultNs) }}</span>
+              <span>{{ !m.ew || m.ew.sitOut ? '' : vp(m.resultEw) }}</span>
             </component>
           </td>
-          <td class="num wide-only score" :class="{ strong: m.resultNs > m.resultEw }">
+          <td class="num wide-only score">
             <template v-if="!m.ns.sitOut">
               <router-link v-if="linkable(m)" :to="matchLink(m)" class="plain">{{ vp(m.resultNs) }}</router-link>
               <template v-else>{{ vp(m.resultNs) }}</template><tc-bar :value="m.resultNs" :max="20" />
             </template>
           </td>
-          <td class="num wide-only score" :class="{ strong: m.resultEw > m.resultNs }">
+          <td class="num wide-only score">
             <template v-if="m.ew && !m.ew.sitOut">
               <router-link v-if="linkable(m)" :to="matchLink(m)" class="plain">{{ vp(m.resultEw) }}</router-link>
               <template v-else>{{ vp(m.resultEw) }}</template><tc-bar :value="m.resultEw" :max="20" />
