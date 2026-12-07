@@ -2,7 +2,7 @@ import { Board, PositionString } from "@/model/Board";
 import { Strain } from "@/model/Scoring";
 import { normalizeVul, parseDeal } from "@/parse/JackPbnParser";
 import {
-    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep, TcSegment, TcButlerRow, TcSitting,
+    TcAdjustment, TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep, TcSegment, TcButlerRow, TcSitting,
 } from "./types";
 
 // TC writes its .NET objects as they are; only the fields read here are typed.
@@ -84,11 +84,29 @@ export function mapParticipant(value: unknown): TcParticipant {
     };
 }
 
+export function mapAdjustments(value: unknown): TcAdjustment[] {
+    return list(value).map((a) => ({
+        session: Number(a["Session"]) || 0,
+        round: Number(a["Round"]) || 0,
+        value: tcNumber(a["Value"]),
+        description: str(a["Description"]),
+    }));
+}
+
 export function mapScore(value: unknown): TcScore | null {
     if (value === null || value === undefined) return null;
     const raw = obj(value);
     const type = str(raw["__type"]);
     if (ARTIFICIAL[type]) return { artificial: ARTIFICIAL[type] };
+    if (type === "WeightedScore:#CalculatingEngine") {
+        const weighted = list(raw["_weightingComponents"]).flatMap((c) => {
+            const score = mapScore(c["Score"]);
+            const weight = typeof c["_scoreWeightDecimal"] === "number" ? c["_scoreWeightDecimal"] : 0;
+            return score && weight > 0 ? [{ weight, score }] : [];
+        });
+        if (!weighted.length) return { artificial: "ARB" };
+        return { weighted, nsScore: weighted.reduce((sum, c) => sum + c.weight * (c.score.nsScore ?? 0), 0) };
+    }
     if (type !== "PointScore:#CalculatingEngine") return { artificial: "?" };
 
     const nsScore = typeof raw["Score"] === "number" ? raw["Score"] : 0;
@@ -154,6 +172,7 @@ export function mapStandings(value: unknown): TcStanding[] {
             participant: mapParticipant(r["Participant"]),
             score: tcNumber(r["Result"]),
             adjustment: tcNumber(r["AdjustmentsSum"]),
+            adjustments: mapAdjustments(r["ParticipantAdjustments"]),
         };
     });
 }
@@ -165,6 +184,7 @@ export function mapHistory(value: unknown): TcHistory {
         place: Number(raw["Place"]) || 0,
         score: tcNumber(raw["Result"]),
         adjustment: tcNumber(raw["AdjustmentsSum"]),
+        adjustments: mapAdjustments(raw["Adjustments"]),
         rounds: list(raw["Rounds"]).map((r) => ({
             session: Number(r["Session"]),
             round: Number(r["Round"]),
@@ -172,6 +192,7 @@ export function mapHistory(value: unknown): TcHistory {
             opponents: list(r["Opponents"]).map(mapParticipant),
             result: tcNumber(r["Result"]),
             adjustment: tcNumber(r["AdjustmentsSum"]),
+            adjustments: mapAdjustments(r["Adjustments"]),
             imps: { we: tcNumber(r["ResultWe1"]), opponents: tcNumber(r["ResultOpponents1"]) },
             boards: list(r["Scores"]).map((s) => ({
                 board: Number(s["Board"]),
@@ -275,6 +296,7 @@ export function mapBoard(value: unknown, requested?: number): TcBoard {
         score: mapScore(s["NsScore"]),
         nsResult: tcNumber(s["NsResult"]),
         ewResult: tcNumber(s["WeResult"]),
+        ...(typeof s["OpenRoom"] === "boolean" && { segment: Number(s["Segment"]) || 0, openRoom: s["OpenRoom"] }),
     })));
     return {
         number,
@@ -303,6 +325,8 @@ export function mapRound(value: unknown): TcRound {
             resultEw: tcNumber(m["ResultWe"]),
             adjustmentNs: tcNumber(m["AdjustmentsSumNs"]),
             adjustmentEw: tcNumber(m["AdjustmentsSumWe"]),
+            adjustmentsNs: mapAdjustments(m["AdjustmentsNs"]),
+            adjustmentsEw: mapAdjustments(m["AdjustmentsWe"]),
             segments: list(m["Segments"]).filter((g) => g["NotMeantToBePlayed"] !== true).map((g) => ({
                 segment: Number(g["Segment"]) || 0,
                 impsNs: tcNumber(g["Result1Ns"]),

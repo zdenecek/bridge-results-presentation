@@ -27,7 +27,10 @@
                   <td class="col-name" :class="{ 'followed-name': isFollowed(s.participant) }">
                     <router-link :to="pairLink(s.participant.number)">{{ s.participant.name }}</router-link>
                   </td>
-                  <td v-if="hasAdjustments" class="num">{{ s.adjustment ? (s.adjustment > 0 ? '+' : '') + formatNumber(s.adjustment, { maximumFractionDigits: 2 }) : '' }}</td>
+                  <td v-if="hasAdjustments" class="num">
+                    <span v-if="s.adjustment" :class="{ explained: s.adjustments.length }" :title="tcAdjustmentsTitle(event, s.adjustments)"
+                          :tabindex="s.adjustments.length ? 0 : undefined">{{ (s.adjustment > 0 ? '+' : '') + formatNumber(s.adjustment, { maximumFractionDigits: 2 }) }}</span>
+                  </td>
                   <td class="num strong score">{{ formatTcScore(event, s.score) }}<tc-bar :value="s.score" :max="scale" /></td>
                 </tr>
               </tbody>
@@ -49,7 +52,7 @@ import { formatNumber } from '@/i18n';
 import { useTcSource } from '@/tc/useTcSource';
 import { useTcFollow } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
-import { formatTcRank, formatTcScore } from '@/tc/format';
+import { formatTcRank, formatTcScore, tcAdjustmentsTitle } from '@/tc/format';
 import { TcStanding } from '@/tc/types';
 
 const { source, tc, event, state } = useTcSource();

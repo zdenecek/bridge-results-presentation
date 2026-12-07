@@ -1,5 +1,5 @@
-import { formatNumber, language } from "@/i18n";
-import { TcEvent, TcStanding } from "./types";
+import { formatNumber, language, t } from "@/i18n";
+import { TcAdjustment, TcEvent, TcStanding } from "./types";
 
 export function formatTcScore(event: TcEvent, value: number): string {
     const number = formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8,6 +8,22 @@ export function formatTcScore(event: TcEvent, value: number): string {
 
 export function formatTcRank(standing: Pick<TcStanding, "rankFrom" | "rankTo">): string {
     return standing.rankTo > standing.rankFrom ? `${standing.rankFrom}.–${standing.rankTo}.` : `${standing.rankFrom}.`;
+}
+
+/** A penalty or bonus with its sign and unit, e.g. "−0.25 VP". */
+export function formatTcAdjustmentValue(event: TcEvent, value: number): string {
+    const number = formatNumber(Math.abs(value), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${value < 0 ? "−" : "+"}${number} ${event.scoring === "mp" ? "%" : "VP"}`;
+}
+
+/** One line per adjustment, for a tooltip: "Round 4: −0.25 VP, slow play". */
+export function tcAdjustmentsTitle(event: TcEvent, adjustments: TcAdjustment[], withRound = true): string | undefined {
+    if (!adjustments.length) return undefined;
+    return adjustments.map((a) => {
+        const value = formatTcAdjustmentValue(event, a.value);
+        const text = a.description ? `${value}, ${a.description}` : value;
+        return withRound && a.round ? `${t("tc.adjustmentRound", { n: a.round })}: ${text}` : text;
+    }).join("\n");
 }
 
 /** % on a board, IMPs with a sign. */

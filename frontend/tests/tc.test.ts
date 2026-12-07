@@ -445,3 +445,35 @@ describe("TC teams", () => {
         expect(tcNextSitting({ ...event, lastPlayedRound: 11 }, sitting)).toBeUndefined();
     });
 });
+
+describe("TC penalties and adjusted scores", () => {
+    const slow = { session: 1, round: 4, value: -0.25, description: "pomalá hra" };
+
+    it("reads the director's penalties with their reasons", () => {
+        const pondelni = mapStandings(raw("liga-penalty", "results")).find((s) => s.participant.name === "Pondělní Beerek")!;
+        expect(pondelni.adjustment).toBe(-0.25);
+        expect(pondelni.adjustments).toEqual([slow]);
+
+        const m = mapRound(raw("liga-penalty", "o1-4")).matches.find((x) => x.table === "A5")!;
+        expect(m.adjustmentsEw).toEqual([slow]);
+        expect(m.adjustmentsNs[0]!.description).toMatch(/^pomalá hra, /);
+
+        const h = mapHistory(raw("liga-penalty", "h7"));
+        expect(h.adjustments).toHaveLength(1);
+        expect(h.rounds.find((r) => r.round === 4)!.adjustments).toEqual(h.adjustments);
+    });
+
+    it("does not count a penalty twice in the standings after a round", () => {
+        const h = mapHistory(raw("liga-penalty", "h7"));
+        const after = standingsByRound([h], mapSettings(raw("liga", "settings"))).get(h.participant.number)!;
+        expect(after.find((a) => a.round === 4)!.total).toBe(h.score);
+    });
+
+    it("reads a weighted adjusted score with its parts", () => {
+        const row = mapBoard(raw("liga-penalty", "p107")).rows.find((r) => r.table === "A5" && r.openRoom)!;
+        expect(row.segment).toBe(1);
+        expect(row.score?.weighted?.map((c) => [c.weight, c.score.nsScore, c.score.declarer])).toEqual([[0.5, 110, "N"], [0.5, -110, "E"]]);
+        expect(row.score?.nsScore).toBe(0);
+        expect(row.nsResult).toBe(5);
+    });
+});

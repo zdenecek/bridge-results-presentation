@@ -12,7 +12,8 @@
       </span>
       <span class="round-result">
         <span class="score">{{ summary }}<tc-bar v-if="!bye" :value="barValue" :max="event.scoring === 'mp' ? 100 : 20" /></span>
-        <span v-if="round.adjustment" class="adjustment">{{ $t('tc.adjustment') }} {{ signed(round.adjustment) }}</span>
+        <span v-if="round.adjustment" class="adjustment" :class="{ explained: round.adjustments.length }"
+              :title="tcAdjustmentsTitle(event, round.adjustments, false)">{{ $t('tc.adjustment') }} {{ signed(round.adjustment) }}</span>
         <span v-if="after" class="after">{{ $t('tc.afterRound', { place: placeText, total: formatTcScore(event, after.total) }) }}</span>
       </span>
     </h3>
@@ -36,6 +37,7 @@
             <td class="muted optional">{{ b.side }}</td>
             <td>
               <span v-if="b.score.artificial" class="muted">{{ b.score.artificial }}</span>
+              <tc-weighted-score v-else-if="b.score.weighted" :score="b.score" points />
               <contract-partial v-else-if="b.score.contract" :key="contractText(b)"
                                 :contract="contractText(b)" :declarer="b.score.declarer ?? ''" />
             </td>
@@ -59,9 +61,10 @@ import ContractPartial from '@/components/partial/ContractPartial.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import SortTh from '@/components/tc/SortTh.vue';
 import TcBar from '@/components/tc/TcBar.vue';
+import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
 import { formatNumber, t } from '@/i18n';
 import { formatContract, formatResult } from '@/model/Scoring';
-import { formatTcBoardResult, formatTcScore } from '@/tc/format';
+import { formatTcBoardResult, formatTcScore, tcAdjustmentsTitle } from '@/tc/format';
 import { contractRank } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
 import { TcEvent, TcHistoryBoard, TcHistoryRound, TcParticipant } from '@/tc/types';

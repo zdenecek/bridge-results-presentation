@@ -13,11 +13,11 @@
       <div class="tables">
         <tc-table-menu class="menu" :robots="split.robots.length > 0" :frequency="shown.length >= FREQUENCY_FROM" />
         <tc-board-table v-if="together" :rows="merged" :event="event" :source="source"
-                        :is-followed="isFollowed" :is-robot="isRobot" :jack="jack" :board="board" />
-        <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" />
+                        :is-followed="isFollowed" :follow-row="followRow" :is-robot="isRobot" :jack="jack" :board="board" />
+        <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow" />
         <template v-if="!together && settings.showRobots && split.robots.length">
           <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
-          <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed"
+          <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow"
                           :is-robot="() => true" :jack="jack" :board="board" />
         </template>
         <tc-board-frequency v-if="settings.showFrequency && shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
@@ -45,6 +45,7 @@ const props = defineProps<{
   event: TcEvent;
   source: TcSource;
   isFollowed: (p: TcParticipant) => boolean;
+  followRow?: (row: TcBoardRow) => boolean | undefined;
   jack?: JackPbn | null;
 }>();
 
@@ -85,6 +86,23 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
 
   .tables {
     flex: 1 1 820px;
+  }
+}
+
+/* Beside the deal, as in skupinovky, the deal staying in view while the results scroll. */
+@media (min-width: 900px) {
+  .board-with-results {
+    flex-wrap: nowrap;
+  }
+
+  .deal-side {
+    position: sticky;
+    top: 16px;
+  }
+
+  .tables {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 

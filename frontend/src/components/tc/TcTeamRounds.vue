@@ -28,7 +28,12 @@
                 {{ r.imps.we }} : {{ r.imps.opponents }}
               </router-link>
             </td>
-            <td class="num strong score"><template v-if="played(r.round)">{{ vp(r.result) }}<tc-bar :value="r.result" :max="20" /></template></td>
+            <td class="num strong score">
+              <template v-if="played(r.round)">
+                <span v-if="r.adjustment" class="adjusted explained" :title="tcAdjustmentsTitle(event, r.adjustments, false)" tabindex="0">{{ signed(r.adjustment) }}</span>
+                {{ vp(r.result) }}<tc-bar :value="r.result" :max="20" />
+              </template>
+            </td>
             <td class="num muted optional">{{ played(r.round) ? after(r.round) : '' }}</td>
           </tr>
         </tbody>
@@ -40,6 +45,7 @@
 <script setup lang="ts">
 import TcBar from '@/components/tc/TcBar.vue';
 import { formatNumber } from '@/i18n';
+import { tcAdjustmentsTitle } from '@/tc/format';
 import { isRoundPlayed, TcStandingAfter } from '@/tc/progress';
 import { TcEvent, TcHistory, TcHistoryRound } from '@/tc/types';
 import { TcSource } from '@/tc/useTcSource';
@@ -55,6 +61,7 @@ const props = defineProps<{
 const played = (round: number) => isRoundPlayed(props.event, round);
 
 const vp = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const signed = (v: number) => (v > 0 ? '+' : '−') + vp(Math.abs(v));
 const opponent = (r: TcHistoryRound) => r.opponents.find((o) => !o.sitOut);
 
 function after(round: number): string {
@@ -73,6 +80,13 @@ function matchLink(round: number, table: string) {
 </script>
 
 <style scoped>
+.adjusted {
+  margin-right: 6px;
+  color: var(--ink-muted);
+  font-weight: normal;
+  font-size: 0.85em;
+}
+
 .muted {
   color: var(--ink-muted);
 }

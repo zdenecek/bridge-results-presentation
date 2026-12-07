@@ -64,7 +64,10 @@
               <template v-else>{{ vp(m.resultEw) }}</template><tc-bar :value="m.resultEw" :max="20" />
             </template>
           </td>
-          <td v-if="hasAdjustments" class="num">{{ adjustments(m) }}</td>
+          <td v-if="hasAdjustments" class="num">
+            <span v-if="adjustments(m)" :class="{ explained: !!adjustmentsTitle(m) }" :title="adjustmentsTitle(m)"
+                  :tabindex="adjustmentsTitle(m) ? 0 : undefined">{{ adjustments(m) }}</span>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -126,6 +129,13 @@ function robotName(m: TcMatch, side: 'ns' | 'ew'): string {
 }
 
 const hasAdjustments = computed(() => props.matches.some((m) => m.adjustmentNs || m.adjustmentEw));
+function adjustmentsTitle(m: TcMatch): string | undefined {
+  const lines = [[m.ns, m.adjustmentsNs], [m.ew, m.adjustmentsEw]] as const;
+  const text = lines.flatMap(([p, list]) => p && list.length
+    ? [`${p.name}: ${list.map((a) => [`${a.value < 0 ? '−' : '+'}${vp(Math.abs(a.value))}`, a.description].filter(Boolean).join(', ')).join('; ')}`]
+    : []);
+  return text.length ? text.join('\n') : undefined;
+}
 const adjustments = (m: TcMatch) => m.adjustmentNs || m.adjustmentEw ? `${vp(m.adjustmentNs)} : ${vp(m.adjustmentEw)}` : '';
 
 function pairLink(pair: number) {

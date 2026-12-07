@@ -53,10 +53,10 @@
                     <span class="chevron" aria-hidden="true">›</span>{{ b.asPlayed }}
                   </button>
                 </td>
-                <td class="contract-cell"><tc-score-cell :score="b.open" /><span class="narrow-score">{{ signed(b.open?.nsScore) }}</span></td>
-                <td class="num wide-only">{{ signed(b.open?.nsScore) }}</td>
-                <td class="contract-cell"><tc-score-cell :score="b.closed" /><span class="narrow-score">{{ signed(b.closed?.nsScore) }}</span></td>
-                <td class="num wide-only">{{ signed(b.closed?.nsScore) }}</td>
+                <td class="contract-cell"><tc-score-cell :score="b.open" /><span v-if="!b.open?.weighted" class="narrow-score">{{ signed(b.open?.nsScore) }}</span></td>
+                <td class="num wide-only">{{ b.open?.weighted ? '' : signed(b.open?.nsScore) }}</td>
+                <td class="contract-cell"><tc-score-cell :score="b.closed" /><span v-if="!b.closed?.weighted" class="narrow-score">{{ signed(b.closed?.nsScore) }}</span></td>
+                <td class="num wide-only">{{ b.closed?.weighted ? '' : signed(b.closed?.nsScore) }}</td>
                 <td class="num wide-only" :class="{ strong: b.impsHost > 0 }">{{ b.impsHost > 0 ? b.impsHost : '' }}</td>
                 <td class="num wide-only" :class="{ strong: b.impsGuest > 0 }">{{ b.impsGuest > 0 ? b.impsGuest : '' }}</td>
                 <td class="num narrow-only strong">{{ signed(b.impsHost - b.impsGuest || undefined) }}</td>

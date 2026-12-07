@@ -22,10 +22,13 @@
 
         <template v-if="pair === undefined">
           <p class="card help">{{ $t('tc.pickPairHelp') }}</p>
-          <ul class="card pair-list">
+          <ul class="card pair-list" :class="{ rosters: event.kind === 'teams' }">
             <li v-for="p in pairs" :key="p.number" :class="{ followed: isFollowed(p) }">
               <span class="muted">{{ p.number }}</span>
-              <router-link :to="pairLink(p.number)">{{ p.name }}</router-link>
+              <div>
+                <router-link :to="pairLink(p.number)">{{ p.name }}</router-link>
+                <p v-if="event.kind === 'teams' && p.people.length" class="roster muted">{{ p.people.map((x) => x.name).join(', ') }}</p>
+              </div>
             </li>
           </ul>
         </template>
@@ -44,6 +47,28 @@
                              @toggle="settings.followPlayer = settings.followPlayer === String(p.cbsId) ? '' : String(p.cbsId)" />
             </li>
           </ul>
+
+          <section v-if="history.adjustments.length" class="card table-card">
+            <h3>{{ $t('tc.adjustments') }}</h3>
+            <div class="table-scroll">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th class="num">{{ $t('common.roundCol') }}</th>
+                    <th class="num">{{ $t('tc.adjustment') }}</th>
+                    <th>{{ $t('tournament.reason') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(a, i) in history.adjustments" :key="i">
+                    <td class="num">{{ a.round }}</td>
+                    <td class="num strong">{{ formatTcAdjustmentValue(event, a.value) }}</td>
+                    <td>{{ a.description }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <tc-team-rounds v-if="event.kind === 'teams'" :history="history" :source="source" :progress="progress" :event="event" />
           <tc-pair-round v-for="round in history.rounds" v-else :key="`${round.session}-${round.round}`"
@@ -68,7 +93,7 @@ import { t } from '@/i18n';
 import { settings } from '@/settings';
 import { useTcSource } from '@/tc/useTcSource';
 import { useTcFollow } from '@/tc/follow';
-import { formatTcScore } from '@/tc/format';
+import { formatTcAdjustmentValue, formatTcScore } from '@/tc/format';
 import { tcPbn } from '@/tc/jack';
 import { downloadTextFile } from '@/utils/download';
 import { TcHistory, TcParticipant } from '@/tc/types';
@@ -214,6 +239,22 @@ function pairLink(p: number) {
   gap: 8px;
   padding: 2px 4px;
   border-radius: 4px;
+}
+
+/* Teams with everyone on their roster under the name. */
+.pair-list.rosters {
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 12px 16px;
+}
+
+.pair-list.rosters a {
+  font-weight: 600;
+}
+
+.roster {
+  margin: 2px 0 0;
+  font-size: 0.9em;
+  line-height: 1.4;
 }
 
 .pair-list li.followed {

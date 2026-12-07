@@ -19,7 +19,7 @@
           <tc-pbn-button :label="$t('tc.downloadPbn')" :busy="downloading" @download="downloadPbn" />
         </p>
         <p v-if="boardsState === 'error'" class="card empty">{{ $t('tc.error') }}</p>
-        <tc-board-result v-for="b in boards" :key="b.number" :board="b" :event="event" :source="source" :is-followed="isFollowed" :jack="jack" />
+        <tc-board-result v-for="b in boards" :key="b.number" :board="b" :event="event" :source="source" :is-followed="isFollowed" :follow-row="(r) => seats.sat(r, followed)" :jack="jack" />
       </div>
     </template>
   </main-layout>
@@ -39,17 +39,21 @@ import { isRoundPlayed } from '@/tc/progress';
 import { downloadTextFile } from '@/utils/download';
 import { JackPbn } from '@/parse/JackPbnParser';
 import { tcPbn } from '@/tc/jack';
-import { useTcFollow } from '@/tc/follow';
+import { useTcFollow, useTcPlayerSeats } from '@/tc/follow';
+import { settings } from '@/settings';
 import { useTcSource } from '@/tc/useTcSource';
 import { TcBoard } from '@/tc/types';
 
 const route = useRoute();
 const { source, tc, event, state } = useTcSource();
 const { followed, isFollowed } = useTcFollow(source);
+const seats = useTcPlayerSeats(tc, event);
 const boards = ref<TcBoard[]>([]);
 const boardsState = ref<'loading' | 'loaded' | 'error'>('loading');
 const jack = ref<JackPbn | null>(null);
 const downloading = ref(false);
+
+watch(() => [boards.value, settings.followPlayer] as const, ([b]) => seats.load(b.flatMap((x) => x.rows)));
 
 watch(tc, async (loaded) => {
   jack.value = loaded ? await loaded.jack() : null;
