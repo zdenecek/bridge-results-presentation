@@ -114,6 +114,8 @@ let resize: number | undefined;
 const onResize = () => { window.clearTimeout(resize); resize = window.setTimeout(() => void fit(), 150); };
 onMounted(() => {
   void fit();
+  // The web font is wider than the fallback: measure again once it is in.
+  void document.fonts?.ready.then(() => fit());
   window.addEventListener('resize', onResize);
   pager = window.setInterval(() => { if (pages.value > 1) page.value = (page.value + 1) % pages.value; }, PAGE_MS);
 });
