@@ -17,7 +17,7 @@
       <router-link v-if="source.overall" :to="source.overall.to">{{ source.overall.label }}</router-link>
       <router-link v-for="tab in shownTabs" :key="tab.key" :to="tabLink(tab.key)"
                    :class="{ active: tab.key === active }" :aria-current="tab.key === active ? 'page' : undefined">
-        {{ $t(tab.key === 'standings' && source.params.round ? 'tc.tabRoundStandings' : tab.label) }}
+        {{ $t(tabLabel(tab)) }}
       </router-link>
     </nav>
   </div>
@@ -27,9 +27,10 @@
 import { computed } from 'vue';
 import { t } from '@/i18n';
 import { tcLive, TcSource } from '@/tc/useTcSource';
+import { TcEvent } from '@/tc/types';
 import { language } from '@/i18n';
 
-type Tab = 'standings' | 'pair' | 'matches' | 'boards' | 'cross';
+type Tab = 'standings' | 'pair' | 'matches' | 'boards' | 'cross' | 'butler';
 
 const props = defineProps<{
   source?: TcSource;
@@ -39,6 +40,8 @@ const props = defineProps<{
   active?: Tab;
   followed?: number;
   roundResults?: boolean;
+  /** The event, for what its tabs are: teams name their scorecards differently and have butler rankings. */
+  event?: TcEvent;
 }>();
 
 const tabs: { key: Tab; label: string }[] = [
@@ -47,16 +50,27 @@ const tabs: { key: Tab; label: string }[] = [
   { key: 'matches', label: 'tc.tabMatches' },
   { key: 'boards', label: 'tc.tabBoards' },
   { key: 'cross', label: 'tc.tabCross' },
+  { key: 'butler', label: 'tc.tabButler' },
 ];
 
 /** Only the swiss has round results, and a cross table, where pairs meet in matches. */
-const shownTabs = computed(() => tabs.filter((tab) => (tab.key !== 'matches' && tab.key !== 'cross') || props.roundResults));
+const shownTabs = computed(() => tabs.filter((tab) => {
+  if (tab.key === 'matches' || tab.key === 'cross') return props.roundResults || !!props.event?.hasRoundResults;
+  if (tab.key === 'butler') return !!props.source?.routes.butler && !!props.event?.butlers.length;
+  return true;
+}));
+
+function tabLabel(tab: { key: Tab; label: string }): string {
+  if (tab.key === 'standings' && props.source?.params.round) return 'tc.tabRoundStandings';
+  if (tab.key === 'pair' && props.event?.kind === 'teams') return 'tc.tabTeams';
+  return tab.label;
+}
 
 /** Private scores open the followed pair, or the list of pairs to choose from. */
 function tabLink(tab: Tab) {
   const params = { ...props.source!.params };
   if (tab === 'pair' && props.followed !== undefined) params.pair = String(props.followed);
-  return { name: props.source!.routes[tab], params };
+  return { name: props.source!.routes[tab]!, params };
 }
 
 const live = computed(() => !!props.source && tcLive.live && tcLive.url === props.source.url);

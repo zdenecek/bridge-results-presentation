@@ -19,7 +19,7 @@ export interface TcSource {
     overall?: { to: RouteLocationRaw; label: string };
     /** Route params shared by all pages of this export. */
     params: Record<string, string>;
-    routes: { standings: string; pair: string; boards: string; cross: string; matches: string; match: string };
+    routes: { standings: string; pair: string; boards: string; cross: string; matches: string; match: string; butler?: string };
 }
 
 const exports = new Map<string, TcExport>();
@@ -100,10 +100,54 @@ async function bavlnka(date: string): Promise<TcSource> {
     };
 }
 
-/** The přebor round or the Bavlnka the current route points at. */
+/** An event exported from Tournament Calculator: on our own site or on bridge.zdenektomis.eu. */
+export function isTcExportUrl(url: string | null | undefined): url is string {
+    return !!url && /vysledky\.bkpraha\.cz\/prezentace\/|bridge\.zdenektomis\.eu\/vysledky\//i.test(url);
+}
+
+const pages = new Map<string, ReturnType<typeof ResultsApi.getPage>>();
+
+/** An event of a season's results page, such as the league, by its id. */
+async function resultsEvent(season: string, id: number): Promise<TcSource> {
+    let request = pages.get(season);
+    if (!request) {
+        request = ResultsApi.getPage(season);
+        request.catch(() => pages.delete(season));
+        pages.set(season, request);
+    }
+    const page = await request;
+    let found: { section: ResultsSection; event: NonNullable<ResultsSection["events"]>[number] } | undefined;
+    const walk = (sections: ResultsSection[]) => {
+        for (const section of sections) {
+            const event = section.events?.find((e) => e.id === id);
+            if (event) found = { section, event };
+            walk(section.children);
+        }
+    };
+    walk(page.sections);
+    if (!found || !isTcExportUrl(found.event.url)) throw new Error(`Event ${id} of ${season} has no Tournament Calculator results`);
+    const { section, event } = found;
+    const sectionTitle = localName(language.value, section.title, section.title_en);
+    const eventTitle = event.title ? localName(language.value, event.title, event.title_en) : null;
+    const back = season === page.seasons[0] ? { name: "home" } : { name: "results", params: { season } };
+    return {
+        url: event.url!,
+        title: sectionTitle,
+        subtitle: [eventTitle, event.date ? formatDate(event.date) : null].filter(Boolean).join(" · ") || season.replace("-", "/"),
+        back: { to: back, label: t("common.allResults") },
+        params: { season, event: String(id) },
+        routes: {
+            standings: "tc-event", pair: "tc-event-pair", boards: "tc-event-boards", cross: "tc-event-cross",
+            matches: "tc-event-matches", match: "tc-event-match", butler: "tc-event-butler",
+        },
+    };
+}
+
+/** The přebor round, Bavlnka or results-page event the current route points at. */
 function sourceOf(params: Record<string, unknown>): Promise<TcSource> | undefined {
     if (params.slug && params.round) return preborRound(String(params.slug), Number(params.round));
     if (params.date) return bavlnka(String(params.date));
+    if (params.season && params.event) return resultsEvent(String(params.season), Number(params.event));
     return undefined;
 }
 
@@ -145,7 +189,7 @@ export function useTcSource() {
         }, current.refreshSeconds * 1000);
     }
 
-    watch(() => [route.params.slug, route.params.round, route.params.date], async () => {
+    watch(() => [route.params.slug, route.params.round, route.params.date, route.params.event], async () => {
         const request = sourceOf(route.params);
         if (!request) return;
         state.value = "loading";

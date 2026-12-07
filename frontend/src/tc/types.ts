@@ -43,6 +43,12 @@ export interface TcEvent {
     dataVersion: string | null;
     /** Start of a PBN file, as TC writes it before the boards. */
     pbnHeader: string | null;
+    /** Teams: the tables whose matches have board-by-board files, `s{table}-{session}-{round}-{segment}`. */
+    segmentTables: string[];
+    /** The number each board was played as, in the order of `boards`: the league plays 1–28 every round. */
+    boardsAsPlayed: number[];
+    /** Teams: TC's butler rankings, by their index in `butler{n}`. */
+    butlers: { name: string; pairwise: boolean }[];
 }
 
 export interface TcStanding {
@@ -86,6 +92,8 @@ export interface TcHistoryRound {
     /** Sum of % on the round's boards, or VP. */
     result: number;
     adjustment: number;
+    /** Teams: the IMPs of the match, ours and the opponents'. */
+    imps: { we: number; opponents: number };
     boards: TcHistoryBoard[];
 }
 
@@ -129,6 +137,59 @@ export interface TcMatch {
     resultEw: number;
     adjustmentNs: number;
     adjustmentEw: number;
+    /** Teams: the match in parts of a round's boards, each with its IMPs. */
+    segments: TcMatchSegment[];
+}
+
+export interface TcMatchSegment {
+    segment: number;
+    impsNs: number;
+    impsEw: number;
+    started: boolean;
+    live: boolean;
+    /** Boards scored so far, during play. */
+    boardsCounted: number;
+}
+
+/** One room of a teams match: the pair NS and the pair EW. */
+export interface TcRoom {
+    ns: TcParticipant;
+    ew: TcParticipant;
+}
+
+export interface TcSegmentBoard {
+    board: number;
+    asPlayed: number;
+    open: TcScore | null;
+    closed: TcScore | null;
+    impsHost: number;
+    impsGuest: number;
+}
+
+/** A part of a teams match board by board, as in TC's `s` files. The host sits NS in the open room. */
+export interface TcSegment {
+    host: TcParticipant;
+    guest: TcParticipant;
+    open: TcRoom;
+    closed: TcRoom;
+    boards: TcSegmentBoard[];
+    impsHost: number;
+    impsGuest: number;
+    /** IMPs of the match after this part. */
+    afterHost: number;
+    afterGuest: number;
+}
+
+export interface TcButlerRow {
+    place: string;
+    participant: TcParticipant;
+    /** The team the pair or player played for. */
+    team: TcParticipant | null;
+    /** IMPs a board. */
+    result: number;
+    boards: number;
+    /** IMPs in each round. */
+    rounds: { round: number; imps: number }[];
 }
 
 export interface TcRound {

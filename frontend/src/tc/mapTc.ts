@@ -2,7 +2,7 @@ import { Board, PositionString } from "@/model/Board";
 import { Strain } from "@/model/Scoring";
 import { normalizeVul, parseDeal } from "@/parse/JackPbnParser";
 import {
-    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep,
+    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep, TcSegment, TcButlerRow,
 } from "./types";
 
 // TC writes its .NET objects as they are; only the fields read here are typed.
@@ -71,10 +71,11 @@ export function mapParticipant(value: unknown): TcParticipant {
     const people = Array.isArray(raw["_people"])
         ? list(raw["_people"])
         : Object.keys(raw)
-            .filter((k) => /^_person\d+$/.test(k))
+            .filter((k) => /^_person\d*$/.test(k))
             .sort((a, b) => Number(a.slice(7)) - Number(b.slice(7)))
             .map((k) => obj(raw[k]));
-    const sitOut = people.length > 0 && people.every((p) => str(p["_lastName"]) === "SIT-OUT");
+    // TC's stand-in for a bye: SIT-OUT players in pairs events, a team called "pauza" with nobody in the league.
+    const sitOut = people.length > 0 ? people.every((p) => str(p["_lastName"]) === "SIT-OUT") : /^(pauza|bye)$/i.test(str(raw["_name"]));
     return {
         number: typeof raw["Number"] === "number" ? raw["Number"] : 0,
         name: str(raw["_name"]),
@@ -122,6 +123,7 @@ export function mapSettings(value: unknown): TcEvent {
         kind: teams ? "teams" : "pairs",
         scoring: teams || raw["ShowVpTable"] === true ? "imp" : "mp",
         boards: numbers(raw["BoardsNumbers"]),
+        boardsAsPlayed: numbers(raw["BoardsNumbersAsPlayed"]),
         participants: numbers(raw["AvailablePrivateScores"]),
         rounds: list(raw["AvailableRoundResults"]).map((r) => ({
             session: Number(r["Session"]),
@@ -135,6 +137,8 @@ export function mapSettings(value: unknown): TcEvent {
             ? raw["RefreshEverySeconds"] : 30,
         dataVersion: str(raw["DataVersion"]) || null,
         pbnHeader: typeof raw["PbnHeader"] === "string" && raw["PbnHeader"].trim() ? raw["PbnHeader"] : null,
+        segmentTables: Array.isArray(raw["AvailableSegmentsTables"]) ? raw["AvailableSegmentsTables"].map(String) : [],
+        butlers: list(raw["IndividualClassifications"]).map((c) => ({ name: str(c["Name"]), pairwise: c["Pairwise"] === true })),
     };
 }
 
@@ -168,6 +172,7 @@ export function mapHistory(value: unknown): TcHistory {
             opponents: list(r["Opponents"]).map(mapParticipant),
             result: tcNumber(r["Result"]),
             adjustment: tcNumber(r["AdjustmentsSum"]),
+            imps: { we: tcNumber(r["ResultWe1"]), opponents: tcNumber(r["ResultOpponents1"]) },
             boards: list(r["Scores"]).map((s) => ({
                 board: Number(s["Board"]),
                 side: s["Line"] === 1 ? "EW" : "NS",
@@ -298,6 +303,14 @@ export function mapRound(value: unknown): TcRound {
             resultEw: tcNumber(m["ResultWe"]),
             adjustmentNs: tcNumber(m["AdjustmentsSumNs"]),
             adjustmentEw: tcNumber(m["AdjustmentsSumWe"]),
+            segments: list(m["Segments"]).filter((g) => g["NotMeantToBePlayed"] !== true).map((g) => ({
+                segment: Number(g["Segment"]) || 0,
+                impsNs: tcNumber(g["Result1Ns"]),
+                impsEw: tcNumber(g["Result1We"]),
+                started: g["Started"] === true,
+                live: g["Live"] === true,
+                boardsCounted: Number(g["BoardsCounted"]) || 0,
+            })),
         })),
     };
 }
@@ -309,4 +322,46 @@ export function mapVpTable(value: unknown): TcVpStep[] {
         const m = /^\s*([\d.]+)\s*:\s*([\d.]+)\s*$/.exec(String(line));
         return m ? [{ imps, winner: Number(m[1]), loser: Number(m[2]) }] : [];
     });
+}
+
+/** `s{table}-{session}-{round}-{segment}.json`: one part of a teams match, board by board in both rooms. */
+export function mapSegment(value: unknown): TcSegment {
+    const raw = obj(value);
+    const pair = (v: unknown) => mapParticipant(v);
+    return {
+        host: mapParticipant(raw["Host"]),
+        guest: mapParticipant(raw["Guest"]),
+        open: { ns: pair(raw["OpenNs"]), ew: pair(raw["OpenWe"]) },
+        closed: { ns: pair(raw["ClosedNs"]), ew: pair(raw["ClosedWe"]) },
+        boards: list(raw["Scores"]).map((b) => ({
+            board: Number(b["Board"]),
+            asPlayed: Number(b["BoardAsPlayed"]) || Number(b["Board"]),
+            open: b["ScoreNs"] ? mapScore(obj(b["ScoreNs"])["NsScore"]) : null,
+            closed: b["ScoreWe"] ? mapScore(obj(b["ScoreWe"])["NsScore"]) : null,
+            impsHost: tcNumber(b["ImpsHost1"]),
+            impsGuest: tcNumber(b["ImpsGuest1"]),
+        })),
+        impsHost: tcNumber(raw["ResultHostSegment1"]),
+        impsGuest: tcNumber(raw["ResultGuestSegment1"]),
+        afterHost: tcNumber(raw["ImpsHostAfter1"]),
+        afterGuest: tcNumber(raw["ImpsGuestAfter1"]),
+    };
+}
+
+/** `butler{n}.json`: pairs or players of a teams event by IMPs a board. */
+export function mapButler(value: unknown): TcButlerRow[] {
+    return list(obj(value)["ParticipantsResultsBySegments"]).map((r) => ({
+        place: str(r["Place"]),
+        participant: mapParticipant(r["Person"]),
+        team: r["Team"] ? mapParticipant(r["Team"]) : null,
+        result: tcNumber(r["Result"]),
+        boards: Number(r["CountedBoards"]) || 0,
+        rounds: list(r["ResultsFromSegments"]).reduce((rounds: { round: number; imps: number }[], g) => {
+            const round = Number(g["Round"]);
+            const found = rounds.find((x) => x.round === round);
+            if (found) found.imps += tcNumber(g["Result"]);
+            else rounds.push({ round, imps: tcNumber(g["Result"]) });
+            return rounds;
+        }, []),
+    }));
 }

@@ -1,7 +1,7 @@
 <template>
   <main-layout>
     <template #hero>
-      <tc-hero :source="source" :state="state" active="cross" :followed="followed" :round-results="event?.hasRoundResults" />
+      <tc-hero :source="source" :state="state" active="cross" :followed="followed" :event="event" />
     </template>
 
     <template #default>
@@ -17,9 +17,10 @@
                 <thead>
                   <tr>
                     <sort-th :sort="sort" col="rank" class="rank">{{ $t('common.rank') }}</sort-th>
-                    <sort-th :sort="sort" col="name">{{ $t('common.pair') }}</sort-th>
+                    <sort-th :sort="sort" col="name">{{ event.kind === 'teams' ? $t('tc.team') : $t('common.pair') }}</sort-th>
                     <th v-for="c in sort.sorted.value" :key="c.participant.number" class="num"
                         :class="{ 'followed-col': isFollowed(c.participant) }" :title="c.participant.name">{{ c.participant.number }}</th>
+                    <th v-if="hasByes" class="num muted">{{ $t('tc.bye') }}</th>
                     <sort-th :sort="sort" col="score" class="num">{{ $t('common.total') }}</sort-th>
                   </tr>
                 </thead>
@@ -35,6 +36,7 @@
                         :title="title(row, c)">
                       <router-link v-if="cell(row, c)" :to="pairLink(row.participant.number)">{{ format(cell(row, c)!) }}</router-link>
                     </td>
+                    <td v-if="hasByes" class="num cell muted" :title="byeTitle(row)">{{ bye(row) }}</td>
                     <td class="num strong">{{ formatTcScore(event, row.score) }}</td>
                   </tr>
                 </tbody>
@@ -55,7 +57,7 @@ import { formatNumber, t } from '@/i18n';
 import SortTh from '@/components/tc/SortTh.vue';
 import { useTcFollow } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
-import { loadHistories } from '@/tc/progress';
+import { isRoundPlayed, loadHistories } from '@/tc/progress';
 import { useTcSource } from '@/tc/useTcSource';
 import { formatTcRank, formatTcScore } from '@/tc/format';
 import { TcHistory, TcStanding } from '@/tc/types';
@@ -91,6 +93,15 @@ function collect(histories: TcHistory[]): Map<string, Meeting> {
   const map = new Map<string, Meeting>();
   for (const h of histories) {
     for (const r of h.rounds) {
+      if (!isRoundPlayed(event.value!, r.round)) continue;
+      if (event.value!.scoring !== 'mp' && r.opponents.every((o) => o.sitOut)) {
+        const key = `${h.participant.number}-bye`;
+        const m = map.get(key) ?? { rounds: [], result: 0, boards: 0 };
+        m.rounds.push(r.round);
+        m.result += r.result;
+        map.set(key, m);
+        continue;
+      }
       for (const o of r.opponents) {
         if (o.sitOut) continue;
         const key = `${h.participant.number}-${o.number}`;
@@ -114,6 +125,15 @@ const sort = useSort(() => pairs.value, {
 
 function cell(row: TcStanding, column: TcStanding): Meeting | undefined {
   return meetings.value.get(`${row.participant.number}-${column.participant.number}`);
+}
+
+/** Rounds a team sat out still score, in a column of their own. */
+const hasByes = computed(() => [...meetings.value.keys()].some((k) => k.endsWith('-bye')));
+const byeOf = (row: TcStanding) => meetings.value.get(`${row.participant.number}-bye`);
+const bye = (row: TcStanding) => { const m = byeOf(row); return m ? format(m) : ''; };
+function byeTitle(row: TcStanding): string | undefined {
+  const m = byeOf(row);
+  return m ? `${m.rounds.map((n) => t('common.round', { n })).join(', ')}: ${t('tc.bye')}` : undefined;
 }
 
 function value(m: Meeting): number {

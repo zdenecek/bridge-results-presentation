@@ -444,6 +444,13 @@
   color: white;
 }
 
+/* Rounds not played yet stay pickable but read as empty. */
+.results-page .pills a.upcoming:not(.active) {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
 /* Titles and their leads sit centred over the centred cards; the back links stay at the left. */
 .results-page .page-title {
   margin: 0 0 6px;

@@ -1,10 +1,13 @@
 <template>
-  <div ref="root" class="more">
+  <div v-if="!empty" ref="root" class="more">
     <button type="button" class="more-btn" :aria-expanded="open" :aria-label="$t('tc.tableOptions')" :title="$t('tc.tableOptions')"
             @click="open = !open">⋯</button>
     <div v-if="open" class="more-menu" role="menu">
-      <label class="check" role="menuitemcheckbox" :aria-checked="settings.compactPairs">
+      <label v-if="phone" class="check" role="menuitemcheckbox" :aria-checked="settings.compactPairs">
         <input v-model="settings.compactPairs" type="checkbox"> {{ $t('tc.compactPairs') }}
+      </label>
+      <label v-if="frequency" class="check" role="menuitemcheckbox" :aria-checked="settings.showFrequency">
+        <input v-model="settings.showFrequency" type="checkbox"> {{ $t('tc.showFrequency') }}
       </label>
       <template v-if="robots">
       <label class="check" role="menuitemcheckbox" :aria-checked="settings[show]">
@@ -19,23 +22,32 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { settings } from '@/settings';
 
 /** Which setting shows Jack's tables here: boards and round results have their own. */
-withDefaults(defineProps<{ show?: 'showRobots' | 'showRobotMatches'; robots?: boolean }>(), { show: 'showRobots', robots: true });
+const props = withDefaults(defineProps<{ show?: 'showRobots' | 'showRobotMatches'; robots?: boolean; frequency?: boolean }>(),
+  { show: 'showRobots', robots: true, frequency: false });
 
 const open = ref(false);
+/** Pairs stack only on a phone, so the choice is offered only there. */
+const phone = ref(false);
+const phoneQuery = window.matchMedia('(max-width: 640px)');
+const onPhone = () => { phone.value = phoneQuery.matches; };
+onPhone();
+const empty = computed(() => !phone.value && !props.frequency && !props.robots);
 const root = ref<HTMLElement | null>(null);
 
 const close = (e: Event) => {
   if (e instanceof KeyboardEvent ? e.key === 'Escape' : !root.value?.contains(e.target as Node)) open.value = false;
 };
 onMounted(() => {
+  phoneQuery.addEventListener('change', onPhone);
   document.addEventListener('click', close);
   document.addEventListener('keydown', close);
 });
 onBeforeUnmount(() => {
+  phoneQuery.removeEventListener('change', onPhone);
   document.removeEventListener('click', close);
   document.removeEventListener('keydown', close);
 });

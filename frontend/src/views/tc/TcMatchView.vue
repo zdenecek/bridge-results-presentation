@@ -1,7 +1,7 @@
 <template>
   <main-layout>
     <template #hero>
-      <tc-hero :source="source" :state="state" active="matches" :followed="followed" :round-results="event?.hasRoundResults"
+      <tc-hero :source="source" :state="state" active="matches" :followed="followed" :event="event"
                :title="title" :status="status" />
     </template>
 
@@ -17,7 +17,7 @@
         <template v-else-if="match">
           <section class="card match-head">
             <div v-for="(side, i) in [match.ns, match.ew]" :key="i" class="side" :class="{ followed: isFollowed(side ?? undefined) }">
-              <span class="line">{{ i ? 'EW' : 'NS' }}</span>
+              <span class="line">{{ teams ? $t(i ? 'tc.guest' : 'tc.host') : i ? 'EW' : 'NS' }}</span>
               <router-link v-if="side && !side.sitOut" :to="pairLink(side.number)" class="name">{{ side.name }}</router-link>
               <span v-else class="name muted">{{ $t('tc.bye') }}</span>
               <span class="imps">{{ i ? match.impsEw : match.impsNs }} IMP</span>
@@ -27,7 +27,10 @@
             </div>
           </section>
 
-          <section class="card table-card">
+          <tc-team-match v-if="teams" :match="match" :session="session" :round="roundNumber"
+                         :load-segment="(...args) => tc!.segment(...args)" :load-board="(n) => tc!.board(n)" :source="source" />
+
+          <section v-else class="card table-card">
             <h3>{{ $t('tc.matchBoards', { boards: round?.boards ?? '' }) }}</h3>
             <tc-match-boards :key="`${roundNumber}-${match.table}`" :match="match" :round="roundNumber" :boards="roundBoards"
                              :load-board="(n) => tc!.board(n)" :load-history="(n) => tc!.history(n)" :source="source"
@@ -43,6 +46,7 @@
 import MainLayout from '@/layouts/MainLayout.vue';
 import TcHero from '@/components/tc/TcHero.vue';
 import TcMatchBoards from '@/components/tc/TcMatchBoards.vue';
+import TcTeamMatch from '@/components/tc/TcTeamMatch.vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { formatNumber, t } from '@/i18n';
@@ -59,6 +63,8 @@ const round = ref<TcRound>();
 const matchState = ref<'loading' | 'loaded' | 'error'>('loading');
 
 const roundNumber = computed(() => Number(route.params.match));
+const teams = computed(() => event.value?.kind === 'teams');
+const session = computed(() => event.value?.rounds.find((r) => r.round === roundNumber.value)?.session ?? 1);
 const match = computed(() => round.value?.matches.find((m) => m.table === String(route.params.table)));
 const roundBoards = computed(() => tcBoardRange(round.value?.boards ?? ''));
 
@@ -120,7 +126,7 @@ function pairLink(pair: number) {
 
 .side {
   display: grid;
-  grid-template-columns: 2.2em 1fr auto auto;
+  grid-template-columns: 4.5em 1fr auto auto;
   align-items: baseline;
   gap: 4px 16px;
   padding: 4px 6px;

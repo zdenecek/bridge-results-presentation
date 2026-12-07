@@ -1,7 +1,7 @@
 import { JackPbn, parseJackPbn } from "@/parse/JackPbnParser";
 import { JACK_FILE } from "./jack";
-import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings, mapVpTable } from "./mapTc";
-import { TcBoard, TcEvent, TcHistory, TcRound, TcStanding, TcVpStep } from "./types";
+import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapStandings, mapVpTable } from "./mapTc";
+import { TcBoard, TcButlerRow, TcEvent, TcHistory, TcRound, TcSegment, TcStanding, TcVpStep } from "./types";
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -77,6 +77,9 @@ export interface TcExport {
     board(board: number): Promise<TcBoard>;
     round(session: number, round: number): Promise<TcRound>;
     vpTable(): Promise<TcVpStep[]>;
+    /** Teams: one part of a match, board by board. */
+    segment(table: string, session: number, round: number, segment: number): Promise<TcSegment>;
+    butler(index: number): Promise<TcButlerRow[]>;
     /** Jack's games with bidding and play, when someone uploaded them; null otherwise. */
     jack(): Promise<JackPbn | null>;
     /** Forgets downloaded files, for reloading a live event. */
@@ -104,6 +107,8 @@ export function tcExport(url: string, fetchFn: FetchFn = fetch): TcExport {
         board: (board) => load(`p${board}`, (raw) => mapBoard(raw, board)),
         round: (session, round) => load(`o${session}-${round}`, mapRound),
         vpTable: () => load("vp", mapVpTable),
+        segment: (table, session, round, segment) => load(`s${table}-${session}-${round}-${segment}`, mapSegment),
+        butler: (index) => load(`butler${index}`, mapButler),
         jack: () => {
             jack ??= fetchTcText(base, JACK_FILE, fetchFn)
                 .then((text) => text ? parseJackPbn(text) : null)

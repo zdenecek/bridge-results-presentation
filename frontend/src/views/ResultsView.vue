@@ -46,7 +46,7 @@ import MainLayout from '@/layouts/MainLayout.vue';
 import ResultsApi, { ResultsPage, ResultsSection, currentSeason, seasonLabel } from '@/api/ResultsApi';
 import ResultsSectionBlock from '@/components/results/ResultsSectionBlock.vue';
 import RegistrationPromo from '@/components/RegistrationPromo.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, provide, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { language, t as tr } from '@/i18n';
 import { localName } from '@/i18n/names';
@@ -54,6 +54,8 @@ import { localName } from '@/i18n/names';
 const route = useRoute();
 const current = currentSeason();
 const season = computed(() => String(route.params.season || current));
+/** Event rows link to our own pages of the season they are listed in. */
+provide('resultsSeason', season);
 const page = ref<ResultsPage>();
 const state = ref<'loading' | 'loaded' | 'error'>('loading');
 /** Rounds of přebory being played right now, linked at the top where everyone sees them first. */

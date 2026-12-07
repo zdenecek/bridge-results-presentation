@@ -27,3 +27,22 @@ export function tcBoardRange(text: string): number[] {
         return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
     });
 }
+
+/** The number a board was played as: the league plays boards 1–28 in every round. */
+export function tcAsPlayed(event: TcEvent, board: number): number {
+    const i = event.boards.indexOf(board);
+    return (i >= 0 ? event.boardsAsPlayed[i] : undefined) ?? board;
+}
+
+/** Boards in the rounds they were played in, a new round where the numbering starts again. */
+export function tcBoardGroups(event: TcEvent): { round: number; boards: number[] }[] {
+    const groups: { round: number; boards: number[] }[] = [];
+    let previous = Infinity;
+    for (const board of event.boards) {
+        const played = tcAsPlayed(event, board);
+        if (played <= previous && (groups.length === 0 || played === 1)) groups.push({ round: groups.length + 1, boards: [] });
+        groups[groups.length - 1]!.boards.push(board);
+        previous = played;
+    }
+    return groups;
+}

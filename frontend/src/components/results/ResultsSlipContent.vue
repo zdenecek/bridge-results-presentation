@@ -31,14 +31,16 @@
 
   <template v-else>
     <div v-if="section.events?.length" class="rows">
-      <results-event-row v-for="event in section.events" :key="event.id" :event="event" />
+      <results-event-row v-for="event in section.events" :key="event.id" :event="event" :to="eventLink(event)" />
     </div>
     <p v-else-if="section.note" class="note">{{ localNote(language, section.note) }}</p>
   </template>
 </template>
 
 <script setup lang="ts">
-import { ResultsSection } from '@/api/ResultsApi';
+import { ResultsEvent, ResultsSection } from '@/api/ResultsApi';
+import { inject, Ref } from 'vue';
+import { isTcExportUrl } from '@/tc/useTcSource';
 import ResultsEventRow from '@/components/results/ResultsEventRow.vue';
 import TournamentLeader from '@/components/results/TournamentLeader.vue';
 import WinnerNames from '@/components/results/WinnerNames.vue';
@@ -47,6 +49,15 @@ import { localNote } from '@/i18n/names';
 
 defineProps<{ section: ResultsSection }>();
 
+
+const resultsSeason = inject<Ref<string> | undefined>('resultsSeason', undefined);
+
+/** An event exported from Tournament Calculator opens in our own pages. */
+function eventLink(event: ResultsEvent) {
+  return resultsSeason?.value && isTcExportUrl(event.url)
+    ? { name: 'tc-event', params: { season: resultsSeason.value, event: String(event.id) } }
+    : undefined;
+}
 </script>
 
 <style scoped>
