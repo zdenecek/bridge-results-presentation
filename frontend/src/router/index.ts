@@ -35,6 +35,7 @@ import ResultsView from "@/views/ResultsView.vue";
 import PreborAdminView from "@/views/admin/PreborAdminView.vue";
 import ResultsAdminView from "@/views/admin/ResultsAdminView.vue";
 import BannerAdminView from "@/views/admin/BannerAdminView.vue";
+import TvAdminView from "@/views/admin/TvAdminView.vue";
 import TvSeatingsView from "@/views/TvSeatingsView.vue";
 import TcStandingsView from "@/views/tc/TcStandingsView.vue";
 import TcPairView from "@/views/tc/TcPairView.vue";
@@ -122,6 +123,11 @@ const routes: Array<RouteRecordRaw> = [
                 path: "pozvanka",
                 name: "admin-banner",
                 component: BannerAdminView,
+            },
+            {
+                path: "televize",
+                name: "admin-tv",
+                component: TvAdminView,
             },
         ]
     },
