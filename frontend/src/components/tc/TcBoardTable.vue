@@ -21,18 +21,22 @@
         <tr v-for="(row, i) in sort.sorted.value" :key="i" :class="{ followed: rowFollowed(row), robot: isRobot?.(row) }">
           <td class="col-name stacked">
             <span v-for="side in (['ns', 'ew'] as const)" :key="side" class="line"
-                  :class="{ 'followed-name': row[side].some((p) => isFollowed(p)) }">
+                  :class="{ 'followed-name': sideFollowed(row, side) }">
               <span class="side">{{ side.toUpperCase() }}</span>
               <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
               <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)">{{ tcSurnames(p).join(' – ') }}</router-link>
             </span>
           </td>
           <td v-for="side in (['ns', 'ew'] as const)" :key="side" class="col-name wide-only"
-              :class="{ 'followed-name': row[side].some((p) => isFollowed(p)) }">
+              :class="{ 'followed-name': sideFollowed(row, side) }">
             <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
             <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)" :title="p.name">{{ tcInitialsName(p) }}</router-link>
           </td>
-          <template v-if="row.score?.artificial || !row.score">
+          <template v-if="row.score?.weighted">
+            <td class="stacked"><tc-weighted-score :score="row.score" points /></td>
+            <td colspan="5" class="wide-only"><tc-weighted-score :score="row.score" points /></td>
+          </template>
+          <template v-else-if="row.score?.artificial || !row.score">
             <td class="muted stacked">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
             <td colspan="5" class="muted wide-only">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
           </template>
@@ -68,6 +72,7 @@
 import { settings } from '@/settings';
 import { computed } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
+import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import SortTh from '@/components/tc/SortTh.vue';
 import TcBar from '@/components/tc/TcBar.vue';
@@ -87,6 +92,8 @@ const props = defineProps<{
   event: TcEvent;
   source: TcSource;
   isFollowed: (p: TcParticipant) => boolean;
+  /** Overrides `isFollowed` for a row, when it knows who sat there. */
+  followRow?: (row: TcBoardRow) => boolean | undefined;
   /** Rows of TC's robot pairs: shown as Jack, greyed and without links. */
   isRobot?: (row: TcBoardRow) => boolean;
   /** Jack's games for the robot tables, to replay them in the BBO handviewer. */
@@ -109,7 +116,8 @@ const sort = useSort(() => props.rows, {
   ewResult: (r) => r.ewResult,
 });
 
-const rowFollowed = (r: TcBoardRow) => [...r.ns, ...r.ew].some((p) => props.isFollowed(p));
+const rowFollowed = (r: TcBoardRow) => props.followRow?.(r) ?? [...r.ns, ...r.ew].some((p) => props.isFollowed(p));
+const sideFollowed = (r: TcBoardRow, side: 'ns' | 'ew') => rowFollowed(r) && r[side].some((p) => props.isFollowed(p));
 
 function contractText(score: TcScore): string {
   return score.contract ? formatContract(score.contract) : '';

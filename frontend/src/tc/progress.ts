@@ -19,12 +19,18 @@ export function standingsByRound(histories: TcHistory[], event: TcEvent): Map<nu
     const totals = new Map<number, { sum: number; boards: number }>();
     const result = new Map<number, TcStandingAfter[]>();
 
+    // TC's round results already hold the round's penalties when they add up to the total.
+    const addAdjustments = new Map(histories.map((h) => {
+        const sum = h.rounds.reduce((acc, r) => acc + r.result, 0);
+        return [h.participant.number, Math.abs(sum - h.score) > 0.005] as const;
+    }));
+
     for (const round of rounds) {
         for (const h of histories) {
             const t = totals.get(h.participant.number) ?? { sum: 0, boards: 0 };
             for (const r of h.rounds.filter((r) => r.round === round)) {
                 if (event.scoring === "imp") {
-                    t.sum += r.result + r.adjustment;
+                    t.sum += r.result + (addAdjustments.get(h.participant.number) ? r.adjustment : 0);
                     continue;
                 }
                 // A bye is scored afterwards with the pair's own average, it does not move it.
@@ -57,7 +63,7 @@ export function standingsByRound(histories: TcHistory[], event: TcEvent): Map<nu
  */
 export function tcDatum(board: TcBoard): number | undefined {
     if (board.nsAverage !== undefined) return board.nsAverage;
-    const scored = board.rows.filter((r) => r.score && !r.score.artificial && r.score.nsScore !== undefined);
+    const scored = board.rows.filter((r) => r.score && !r.score.artificial && !r.score.weighted && r.score.nsScore !== undefined);
     const datum = trimmedDatum(scored.map((r) => r.score!.nsScore!));
     if (datum === undefined) return undefined;
     return scored.every((r) => impsForDifference(r.score!.nsScore! - datum) === r.nsResult) ? datum : undefined;

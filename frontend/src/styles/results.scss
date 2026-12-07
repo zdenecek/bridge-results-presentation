@@ -587,3 +587,21 @@
 .presentation .pair-card .bold {
   font-weight: 700;
 }
+
+/* A value with its reason in a tooltip. */
+.results-page .explained {
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+
+/* On a wide screen a table takes the width of its columns, centred, rather than spreading them over the page. */
+@media (min-width: 900px) {
+  .results-page.tc .card.table-card,
+  .results-page.tc .card.match-head,
+  .results-page.tc .card.vp-scale {
+    align-self: center;
+    width: fit-content;
+    min-width: min(100%, 640px);
+    max-width: 100%;
+  }
+}

@@ -20,6 +20,7 @@
             <td class="num"><router-link :to="boardLink(r.number)">{{ r.number }}</router-link></td>
             <td class="contract-cell">
               <span v-if="r.row.score?.artificial" class="muted">{{ r.row.score.artificial }}</span>
+              <tc-weighted-score v-else-if="r.row.score?.weighted" :score="r.row.score" points />
               <template v-else-if="r.row.score?.contract">
                 <contract-partial :key="contractText(r.row.score)" :contract="contractText(r.row.score)" :declarer="r.row.score.declarer ?? ''" />
                 <span v-if="r.row.score.overtricks !== undefined" class="tricks">{{ formatResult(r.row.score.overtricks) }}</span>
@@ -28,7 +29,7 @@
             <td class="optional">
               <template v-if="r.row.score?.lead"><suit-partial :suit="r.row.score.lead[0]!" />{{ r.row.score.lead.slice(1) }}</template>
             </td>
-            <td class="num">{{ signed(r.row.score?.nsScore) }}</td>
+            <td class="num">{{ r.row.score?.weighted ? '' : signed(r.row.score?.nsScore) }}</td>
             <td class="num muted optional">{{ r.datum ?? '' }}</td>
             <td class="num" :class="{ strong: r.row.nsResult > 0 }">{{ imp(r.row.nsResult) }}</td>
             <td class="num optional" :class="{ strong: r.row.ewResult > 0 }">{{ imp(r.row.ewResult) }}</td>
@@ -49,6 +50,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
+import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import { formatNumber } from '@/i18n';
 import { formatContract, formatResult } from '@/model/Scoring';

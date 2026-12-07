@@ -51,6 +51,14 @@ export interface TcEvent {
     butlers: { name: string; pairwise: boolean }[];
 }
 
+/** A penalty or bonus of the director, with the reason TC was given. */
+export interface TcAdjustment {
+    session: number;
+    round: number;
+    value: number;
+    description: string;
+}
+
 export interface TcStanding {
     rankFrom: number;
     rankTo: number;
@@ -58,6 +66,7 @@ export interface TcStanding {
     score: number;
     /** Penalties and bonuses of the director, already in `score`. */
     adjustment: number;
+    adjustments: TcAdjustment[];
 }
 
 export type TcSide = "NS" | "EW";
@@ -72,6 +81,8 @@ export interface TcScore {
     nsScore?: number;
     /** Adjusted scores: AA, AP, AM, ARB, SIT-OUT. */
     artificial?: string;
+    /** A weighted adjusted score: the director's scores with their shares; `nsScore` is their weighted sum. */
+    weighted?: { weight: number; score: TcScore }[];
 }
 
 export interface TcHistoryBoard {
@@ -92,6 +103,7 @@ export interface TcHistoryRound {
     /** Sum of % on the round's boards, or VP. */
     result: number;
     adjustment: number;
+    adjustments: TcAdjustment[];
     /** Teams: the IMPs of the match, ours and the opponents'. */
     imps: { we: number; opponents: number };
     boards: TcHistoryBoard[];
@@ -102,6 +114,7 @@ export interface TcHistory {
     place: number;
     score: number;
     adjustment: number;
+    adjustments: TcAdjustment[];
     rounds: TcHistoryRound[];
 }
 
@@ -114,6 +127,9 @@ export interface TcBoardRow {
     score: TcScore | null;
     nsResult: number;
     ewResult: number;
+    /** Teams: the part of the match and the room the board was played in. */
+    segment?: number;
+    openRoom?: boolean;
 }
 
 export interface TcBoard {
@@ -137,6 +153,8 @@ export interface TcMatch {
     resultEw: number;
     adjustmentNs: number;
     adjustmentEw: number;
+    adjustmentsNs: TcAdjustment[];
+    adjustmentsEw: TcAdjustment[];
     /** Teams: the match in parts of a round's boards, each with its IMPs. */
     segments: TcMatchSegment[];
 }

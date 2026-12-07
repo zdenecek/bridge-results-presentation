@@ -44,7 +44,7 @@ const groups = computed(() => {
   const byScore = new Map<number, { score: number; count: number; result: number; contracts: Map<string, { text: string; contract: string; declarer: string; result: string; count: number }> }>();
   for (const row of props.rows) {
     const s = row.score;
-    if (!s || s.artificial || s.nsScore === undefined) continue;
+    if (!s || s.artificial || s.weighted || s.nsScore === undefined) continue;
     const group = byScore.get(s.nsScore) ?? { score: s.nsScore, count: 0, result: row.nsResult, contracts: new Map() };
     group.count++;
     const contract = s.contract ? formatContract(s.contract) : '';
