@@ -162,6 +162,7 @@ export interface TcSegmentBoard {
     asPlayed: number;
     open: TcScore | null;
     closed: TcScore | null;
+    /** IMPs the side won on the board; the other side has 0. */
     impsHost: number;
     impsGuest: number;
 }
