@@ -35,37 +35,36 @@
       </table>
     </template>
 
-    <template v-if="standings.length" #aside>
-      <div class="standings">
-        <table v-for="(part, i) in standingColumns" :key="i">
-          <thead>
-            <tr>
-              <th class="num">{{ $t('common.rank') }}</th>
-              <th>{{ teams ? $t('tc.team') : $t('common.pair') }}</th>
-              <th class="num">{{ $t('common.total') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="s in part" :key="s.participant.number">
-              <td class="num">{{ formatTcRank(s) }}</td>
-              <td>{{ s.participant.name }}</td>
-              <td class="num strong">{{ formatTcScore(event!, s.score) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+    <template v-if="showStandings && standings.length" #aside>
+      <table class="standings">
+        <thead>
+          <tr>
+            <th class="num"></th>
+            <th>{{ $t('tc.tvStandings') }}</th>
+            <th class="num">{{ resultLabel }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="s in standings" :key="s.participant.number">
+            <td class="num muted">{{ formatTcRank(s) }}</td>
+            <td>{{ s.participant.name }}</td>
+            <td class="num strong">{{ formatNumber(s.score, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</td>
+          </tr>
+        </tbody>
+      </table>
     </template>
   </tc-projector>
 </template>
 
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import TcProjector from '@/components/tc/TcProjector.vue';
 import { formatNumber, t } from '@/i18n';
 import { useTcSource } from '@/tc/useTcSource';
 import { tcCurrentRound } from '@/tc/progress';
 import { projectorFooter, useProjectorRound } from '@/tc/projector';
-import { formatTcRank, formatTcScore } from '@/tc/format';
+import { formatTcRank } from '@/tc/format';
 import { TcMatch, TcRound, TcStanding } from '@/tc/types';
 
 const { source, tc, event, state } = useTcSource({ poll: true });
@@ -127,12 +126,10 @@ function partText(m: TcMatch, n: number): string {
 const hasAdjustments = computed(() => rows.value.some((r) => r.match.adjustmentNs || r.match.adjustmentEw));
 const adjustment = (m: TcMatch) => m.adjustmentNs || m.adjustmentEw ? `${vp(m.adjustmentNs)} : ${vp(m.adjustmentEw)}` : '';
 
+/** `?poradi=0` leaves the standings off the screen. */
+const route = useRoute();
+const showStandings = computed(() => route.query.poradi !== '0');
 const standings = computed(() => allStandings.value.filter((s) => !s.participant.sitOut));
-/** The standings in two columns side by side, under the matches. */
-const standingColumns = computed(() => {
-  const half = Math.ceil(standings.value.length / 2);
-  return [standings.value.slice(0, half), standings.value.slice(half)].filter((c) => c.length);
-});
 
 const tableOrder = (m: TcMatch) => Number(/(\d+)$/.exec(m.table)?.[1] ?? 0);
 const vp = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -143,12 +140,6 @@ watch([source, subtitle], () => {
 </script>
 
 <style scoped>
-.standings {
-  display: grid;
-  align-items: start;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 3vw;
-}
 
 /* The part being played: a faint warm tint. */
 td.part.playing {

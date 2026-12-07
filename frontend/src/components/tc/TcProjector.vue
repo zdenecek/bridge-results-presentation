@@ -1,24 +1,24 @@
 <template>
-  <div ref="root" class="projector" :class="{ idle }" :style="{ '--s': scale }" @dblclick="fullscreen" @mousemove="wake">
-    <div class="head">
-      <h1>{{ title }}</h1>
-      <p class="sub">
-        <span v-if="live" class="dot" aria-hidden="true"></span>{{ subtitle }}
-      </p>
-    </div>
-    <p v-if="message" class="message">{{ message }}</p>
-    <div v-else ref="body" class="body" :class="{ 'with-aside': !!$slots.aside }">
-      <div class="main" :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
+  <div ref="root" class="projector" :class="{ idle, split: hasAside() }" :style="{ '--s': scale }" @dblclick="fullscreen" @mousemove="wake">
+    <div class="left">
+      <div class="head">
+        <h1>{{ title }}</h1>
+        <p class="sub">
+          <span v-if="live" class="dot" aria-hidden="true"></span>{{ subtitle }}
+        </p>
+      </div>
+      <p v-if="message" class="message">{{ message }}</p>
+      <div v-else ref="body" class="body" :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }">
         <div v-for="(chunk, i) in chunks" :key="i" class="column">
           <slot :rows="chunk" />
         </div>
       </div>
-      <aside v-if="$slots.aside" class="aside"><slot name="aside" /></aside>
+      <div class="foot">
+        <span>{{ footer }}</span>
+        <span v-if="pages > 1">{{ $t('tc.tvPages', { page: page + 1, pages }) }}</span>
+      </div>
     </div>
-    <div class="foot">
-      <span>{{ footer }}</span>
-      <span v-if="pages > 1">{{ $t('tc.tvPages', { page: page + 1, pages }) }}</span>
-    </div>
+    <aside v-if="hasAside()" ref="side" class="aside" :style="{ '--s': sideScale }"><slot name="aside" /></aside>
   </div>
 </template>
 
@@ -41,13 +41,16 @@ const props = defineProps<{
   /** Anything else the slots show, such as the aside's rows, that should refit the screen. */
   extra?: unknown;
 }>();
-/** A second table beside the first one (the `aside` slot) keeps the first in one column. */
+/** A second table (the `aside` slot) takes the right third and keeps the first in one column. */
 const slots = useSlots();
+const hasAside = () => !!slots.aside && !props.message;
 
 const root = ref<HTMLElement | null>(null);
 const body = ref<HTMLElement | null>(null);
+const side = ref<HTMLElement | null>(null);
 const columns = ref(1);
 const scale = ref(1);
+const sideScale = ref(1);
 const page = ref(0);
 const perPage = ref(Infinity);
 
@@ -64,15 +67,26 @@ const chunks = computed(() => {
   return Array.from({ length: columns.value }, (_, i) => shown.value.slice(i * size, (i + 1) * size)).filter((c) => c.length);
 });
 
-const fits = () => !body.value || (body.value.scrollHeight <= body.value.clientHeight + 1 && body.value.scrollWidth <= body.value.clientWidth + 1);
+const within = (el: HTMLElement | null) => !el || (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1);
+const fits = () => within(body.value);
 
 let fitting = 0;
 async function fit() {
   const run = ++fitting;
+  await fitMain(run);
+  if (run !== fitting || !hasAside()) return;
+  for (let s = MAX_SCALE; s >= MIN_SCALE - 1e-9; s -= 0.04) {
+    sideScale.value = s;
+    await nextTick();
+    if (run !== fitting || within(side.value)) return;
+  }
+}
+
+async function fitMain(run: number) {
   perPage.value = Infinity;
   page.value = 0;
   for (const cols of [1, 2, 3]) {
-    if (cols > 1 && (props.rows.length < cols * 4 || slots.aside)) break;
+    if (cols > 1 && (props.rows.length < cols * 4 || hasAside())) break;
     columns.value = cols;
     for (let s = MAX_SCALE; s >= MIN_SCALE - 1e-9; s -= 0.04) {
       scale.value = s;
@@ -132,7 +146,7 @@ function fullscreen() {
   flex-direction: column;
   height: 100vh;
   box-sizing: border-box;
-  padding: 2.4vh 2.6vw 1.6vh;
+  padding: 4vh 3vw 2vh;
   overflow: hidden;
   background: white;
   color: #111;
@@ -144,27 +158,50 @@ function fullscreen() {
   cursor: none;
 }
 
+.left {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The standings take the right third, the full height of the screen. */
+.projector.split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  gap: 2vw;
+}
+
+.aside {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding-left: 2vw;
+  border-left: 1px solid #ddd;
+  font-size: calc(var(--s) * 3.1vh);
+}
+
 .head {
   flex: none;
-  margin-bottom: 1.8vh;
-  text-align: center;
+  margin-bottom: 3vh;
 }
 
 h1 {
   margin: 0;
-  font-size: 5.2vh;
-  line-height: 1.15;
+  text-align: left;
+  font-size: 6vh;
+  line-height: 1.1;
   font-weight: 700;
 }
 
 .sub {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.6em;
-  margin: 0.5vh 0 0;
+  gap: 0.5em;
+  margin: 0.6vh 0 0;
   color: #444;
-  font-size: 3.8vh;
+  font-size: 4vh;
   font-weight: 500;
 }
 
@@ -178,34 +215,10 @@ h1 {
 .body {
   flex: 1;
   min-height: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 3vw;
-  overflow: hidden;
-}
-
-.main {
-  flex: 1 1 auto;
-  min-width: 0;
   display: grid;
   align-content: start;
   gap: 0 2.4vw;
-}
-
-/* A second table goes under the first, where a wide screen has room to spare. */
-.body.with-aside {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2.6vh;
-}
-
-.with-aside .main {
-  flex: none;
-}
-
-.aside {
-  flex: none;
-  min-width: 0;
+  overflow: hidden;
 }
 
 .column {
@@ -216,7 +229,6 @@ h1 {
   flex: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
   margin: 0;
   color: #555;
   font-size: 3.6vh;
@@ -249,12 +261,16 @@ h1 {
 }
 
 .projector :deep(td) {
-  padding: 0.28em 0.45em;
-  border-bottom: 1px solid #eee;
+  padding: 0.36em 0.45em;
+  border-bottom: 1px solid #e6e6e6;
   line-height: 1.2;
   text-align: left;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+.projector :deep(tbody tr:nth-child(even)) {
+  background: #f3f3f3;
 }
 
 .projector :deep(.num) {
