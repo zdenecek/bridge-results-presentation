@@ -7,7 +7,6 @@
           <sort-th :sort="sort" col="ns" class="wide-only">NS</sort-th>
           <sort-th :sort="sort" col="ew" class="wide-only">EW</sort-th>
           <sort-th :sort="sort" col="contract" class="contract">{{ $t('common.contract') }}</sort-th>
-          <sort-th :sort="sort" col="tricks" class="num wide-only">{{ $t('tc.tricks') }}</sort-th>
           <sort-th :sort="sort" col="lead" class="optional">{{ $t('common.lead') }}</sort-th>
           <sort-th :sort="sort" col="nsScore" class="num wide-only">NS</sort-th>
           <sort-th :sort="sort" col="ewScore" class="num wide-only">EW</sort-th>
@@ -30,23 +29,27 @@
           <td v-for="side in (['ns', 'ew'] as const)" :key="side" class="col-name wide-only"
               :class="{ 'followed-name': sideFollowed(row, side) }">
             <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
-            <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)" :title="p.name">{{ tcInitialsName(p) }}</router-link>
+            <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)" :title="p.name">
+              <template v-if="tcInitials(p)">
+                <template v-for="(n, j) in tcInitials(p)" :key="j">{{ j ? ' ' : '' }}<span class="player">{{ j < tcInitials(p)!.length - 1 ? `${n} –` : n }}</span></template>
+              </template>
+              <template v-else>{{ p.name }}</template>
+            </router-link>
           </td>
           <template v-if="row.score?.weighted">
             <td class="stacked"><tc-weighted-score :score="row.score" points /></td>
-            <td colspan="5" class="wide-only"><tc-weighted-score :score="row.score" points /></td>
+            <td colspan="4" class="wide-only"><tc-weighted-score :score="row.score" points /></td>
           </template>
           <template v-else-if="row.score?.artificial || !row.score">
             <td class="muted stacked">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
-            <td colspan="5" class="muted wide-only">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
+            <td colspan="4" class="muted wide-only">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
           </template>
           <template v-else>
             <td class="contract-cell">
               <contract-partial v-if="row.score.contract" :key="contractText(row.score)"
                                 :contract="contractText(row.score)" :declarer="row.score.declarer ?? ''" />
-              <span v-if="row.score.overtricks !== undefined" class="tricks stacked-inline">{{ formatResult(row.score.overtricks) }}</span>
+              <span v-if="row.score.overtricks !== undefined" class="tricks">{{ formatResult(row.score.overtricks) }}</span>
             </td>
-            <td class="num wide-only">{{ row.score.overtricks !== undefined ? formatResult(row.score.overtricks) : '' }}</td>
             <td class="optional">
               <template v-if="row.score.lead"><suit-partial :suit="row.score.lead[0]!" />{{ row.score.lead.slice(1) }}</template>
             </td>
@@ -76,7 +79,7 @@ import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import SortTh from '@/components/tc/SortTh.vue';
 import TcBar from '@/components/tc/TcBar.vue';
-import { tcInitialsName, tcSurnames } from '@/tc/names';
+import { tcInitials, tcSurnames } from '@/tc/names';
 import { formatContract, formatResult } from '@/model/Scoring';
 import { formatTcBoardResult } from '@/tc/format';
 import { contractRank } from '@/tc/follow';
@@ -108,7 +111,6 @@ const sort = useSort(() => props.rows, {
   ns: (r) => names(r, 'ns'),
   ew: (r) => names(r, 'ew'),
   contract: (r) => contractRank(r.score?.contract),
-  tricks: (r) => r.score?.overtricks,
   lead: (r) => r.score?.lead,
   nsScore: (r) => r.score?.nsScore,
   ewScore: (r) => r.score?.nsScore === undefined ? undefined : -r.score.nsScore,
@@ -174,8 +176,7 @@ function pairLink(pair: number) {
   }
 }
 
-.stacked,
-.stacked-inline {
+.stacked {
   display: none;
 }
 
@@ -183,8 +184,13 @@ function pairLink(pair: number) {
   white-space: nowrap;
 }
 
+/* A pair breaks between its two players, never inside a name, and only when the table would not fit otherwise. */
 .wide-only.col-name {
   min-width: 0;
+}
+
+.col-name .player {
+  display: inline;
   white-space: nowrap;
 }
 
@@ -215,10 +221,6 @@ function pairLink(pair: number) {
 @media (max-width: 640px) {
   .compact .stacked {
     display: table-cell;
-  }
-
-  .compact .stacked-inline {
-    display: inline;
   }
 
   .compact .wide-only {
