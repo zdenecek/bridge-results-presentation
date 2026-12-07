@@ -21,7 +21,7 @@
               <router-link v-if="side && !side.sitOut" :to="pairLink(side.number)" class="name">{{ side.name }}</router-link>
               <span v-else class="name muted">{{ $t('tc.bye') }}</span>
               <span class="imps">{{ i ? match.impsEw : match.impsNs }} IMP</span>
-              <span class="vp" :class="{ win: (i ? match.resultEw : match.resultNs) > (i ? match.resultNs : match.resultEw) }">
+              <span class="vp">
                 {{ vp(i ? match.resultEw : match.resultNs) }} VP
               </span>
             </div>
@@ -156,9 +156,5 @@ function pairLink(pair: number) {
   min-width: 5.5em;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-
-.vp.win {
-  font-weight: 700;
 }
 </style>

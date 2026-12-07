@@ -26,9 +26,9 @@
               <template v-if="!r.bye">{{ partText(r.match, n) }}</template>
             </td>
             <td class="num strong">{{ r.bye ? '' : `${r.match.impsNs} : ${r.match.impsEw}` }}</td>
-            <td class="num" :class="{ 'strong win': r.winner === 0 }">{{ r.match.ns.sitOut ? '' : vp(r.match.resultNs) }}</td>
+            <td class="num">{{ r.match.ns.sitOut ? '' : vp(r.match.resultNs) }}</td>
             <td class="center muted">{{ r.bye ? '' : ':' }}</td>
-            <td class="num vp-ew" :class="{ 'strong win': r.winner === 1 }">{{ !r.match.ew || r.match.ew.sitOut ? '' : vp(r.match.resultEw) }}</td>
+            <td class="num vp-ew">{{ !r.match.ew || r.match.ew.sitOut ? '' : vp(r.match.resultEw) }}</td>
             <td v-if="hasAdjustments" class="num muted">{{ adjustment(r.match) }}</td>
           </tr>
         </tbody>
@@ -108,7 +108,7 @@ const rows = computed(() => {
     .filter((m) => [m.ns, m.ew].some((p) => p && known.has(p.number)))
     .map((m) => {
       const bye = m.ns.sitOut || !m.ew || !!m.ew.sitOut;
-      return { match: m, bye, winner: winner(m, bye) };
+      return { match: m, bye };
     })
     .sort((a, b) => Number(a.bye) - Number(b.bye) || tableOrder(a.match) - tableOrder(b.match));
 });
@@ -135,7 +135,6 @@ const standingColumns = computed(() => {
 });
 
 const tableOrder = (m: TcMatch) => Number(/(\d+)$/.exec(m.table)?.[1] ?? 0);
-const winner = (m: TcMatch, bye: boolean) => bye || m.resultNs === m.resultEw ? -1 : m.resultNs > m.resultEw ? 0 : 1;
 const vp = (v: number) => formatNumber(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 watch([source, subtitle], () => {
