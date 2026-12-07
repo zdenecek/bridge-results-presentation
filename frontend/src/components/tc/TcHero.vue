@@ -13,6 +13,11 @@
       {{ status ?? source.subtitle }}
       <a :href="source.url" target="_blank" rel="noopener" class="original">{{ $t('tc.original') }}</a>
     </p>
+    <nav v-if="shortcuts.length" class="shortcuts" :aria-label="$t('tc.sitting')">
+      <router-link v-for="s in shortcuts" :key="s.key" :to="s.to" class="shortcut" :class="{ live: s.live }">
+        <span v-if="s.live" class="mini-dot" aria-hidden="true"></span>{{ s.label }}<span class="arrow" aria-hidden="true">›</span>
+      </router-link>
+    </nav>
     <nav v-if="source" class="tabs" :aria-label="$t('tc.tabs')">
       <router-link v-if="source.overall" :to="source.overall.to">{{ source.overall.label }}</router-link>
       <router-link v-for="tab in shownTabs" :key="tab.key" :to="tabLink(tab.key)"
@@ -24,10 +29,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, shallowRef, watch } from 'vue';
+import { RouteLocationRaw } from 'vue-router';
 import { t } from '@/i18n';
-import { tcLive, TcSource } from '@/tc/useTcSource';
-import { TcEvent } from '@/tc/types';
+import { tcExportFor, tcLive, TcSource } from '@/tc/useTcSource';
+import { tcCurrentRound, tcNextSitting } from '@/tc/progress';
+import { TcEvent, TcSitting } from '@/tc/types';
 import { language } from '@/i18n';
 
 type Tab = 'standings' | 'pair' | 'matches' | 'boards' | 'cross' | 'butler';
@@ -78,10 +85,83 @@ const liveNote = computed(() => tcLive.updated
   ? t('tc.liveUpdated', { time: tcLive.updated.toLocaleTimeString(language.value === 'en' ? 'en-GB' : 'cs-CZ', { hour: '2-digit', minute: '2-digit' }) })
   : t('tc.liveRefresh'));
 
+/** The sitting, for the round to come; read from the export the page has open. */
+const sitting = shallowRef<TcSitting | null>(null);
+watch(() => [props.source, props.event] as const, async ([source, event]) => {
+  sitting.value = null;
+  if (!source || !event) return;
+  sitting.value = await tcExportFor(source.url).sitting(event.rounds[0]?.session ?? 1);
+}, { immediate: true });
+
+/** The latest round's results and the next round's tables, a click away from every page. */
+const shortcuts = computed(() => {
+  const source = props.source;
+  const event = props.event;
+  if (!source || !event) return [];
+  const out: { key: string; label: string; to: RouteLocationRaw; live?: boolean }[] = [];
+  const round = tcCurrentRound(event);
+  if (round && (props.roundResults || event.hasRoundResults)) {
+    const live = event.rounds.some((r) => r.round === round && r.live);
+    out.push({
+      key: 'results', live,
+      label: t(live ? 'tc.shortcutLive' : 'tc.shortcutResults', { n: round }),
+      to: { name: source.routes.matches, params: { ...source.params, match: String(round) } },
+    });
+  }
+  const next = tcNextSitting(event, sitting.value);
+  if (next) {
+    out.push({
+      key: 'sitting',
+      label: t('tc.shortcutSitting', { n: next.round }),
+      to: { name: source.routes.sitting, params: { ...source.params, kolo: String(next.round) } },
+    });
+  }
+  return out;
+});
+
 const heading = computed(() => props.title ?? props.source?.title ?? t('tc.default'));
 </script>
 
 <style scoped>
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 2px 0 14px;
+}
+
+.shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.shortcut:hover {
+  border-color: var(--felt);
+  text-decoration: none;
+}
+
+.shortcut .arrow {
+  color: var(--felt);
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.mini-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d93025;
+}
+
 .live-banner {
   display: flex;
   flex-wrap: wrap;

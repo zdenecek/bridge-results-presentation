@@ -43,11 +43,24 @@ import TcCrosstableView from "@/views/tc/TcCrosstableView.vue";
 import TcMatchesView from "@/views/tc/TcMatchesView.vue";
 import TcMatchView from "@/views/tc/TcMatchView.vue";
 import TcButlerView from "@/views/tc/TcButlerView.vue";
+import TcSittingView from "@/views/tc/TcSittingView.vue";
+import TcProjectorSittingView from "@/views/tc/TcProjectorSittingView.vue";
+import TcProjectorRoundView from "@/views/tc/TcProjectorRoundView.vue";
+
+/** Who sits where, and the projector screens of a round: linked only from the admin. */
+function tcSittingRoutes(base: string, prefix: string, title: () => string): RouteRecordRaw[] {
+    return [
+        { path: `${base}/rozpis/:kolo(\\d+)?`, name: `${prefix}-sitting`, component: TcSittingView, meta: { title } },
+        { path: `${base}/projektor/rozpis/:kolo(\\d+)?`, name: `${prefix}-tv-sitting`, component: TcProjectorSittingView },
+        { path: `${base}/projektor/vysledky/:kolo(\\d+)?`, name: `${prefix}-tv-round`, component: TcProjectorRoundView },
+    ];
+}
 
 /** The pages of one Tournament Calculator export under `base`. */
 function tcRoutes(base: string, standings: string, prefix: string, title: () => string): RouteRecordRaw[] {
     const meta = { title };
     return [
+        ...tcSittingRoutes(base, prefix, title),
         { path: base, name: standings, component: TcStandingsView, meta },
         { path: `${base}/par/:pair(\\d+)?`, name: `${prefix}-pair`, component: TcPairView, meta },
         { path: `${base}/rozdani/:board(\\d+|all)?`, name: `${prefix}-boards`, component: TcBoardsView, meta },
@@ -137,6 +150,7 @@ const routes: Array<RouteRecordRaw> = [
         component: PreborRankingView,
         meta: { title: () => t("routes.prebor") },
     },
+    ...tcSittingRoutes("/prebor/:slug/kolo/:round(\\d+)", "tc-prebor", () => t("routes.prebor")),
     {
         path: "/prebor/:slug/kolo/:round(\\d+)",
         name: "tc-prebor-round",

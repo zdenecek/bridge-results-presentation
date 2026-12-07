@@ -4,8 +4,8 @@ import { gunzipSync } from "zlib";
 import { describe, expect, it } from "vitest";
 import { nsScore } from "@/model/Scoring";
 import { fetchTc, tcBase, tcExport, TcFileMissing } from "@/tc/fetchTc";
-import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
-import { standingsByRound, tcDatum } from "@/tc/progress";
+import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapSitting, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
+import { standingsByRound, tcCurrentRound, tcDatum, tcNextSitting } from "@/tc/progress";
 import { tcInitialsName, tcSurnames } from "@/tc/names";
 import { jackGame, jackName, jackSystems, tcPbn } from "@/tc/jack";
 import { splitRobots } from "@/tc/robots";
@@ -421,5 +421,20 @@ describe("TC teams", () => {
         const players = mapButler(raw("liga", "butler1"));
         expect(players[0]!.participant.people).toHaveLength(1);
         expect(players[0]!.result).toBeCloseTo(pairs[0]!.result, 5);
+    });
+
+    it("reads who sits where and finds the next round", () => {
+        const sitting = mapSitting(raw("liga", "sitting1"));
+        expect(sitting.rounds).toHaveLength(11);
+        const round4 = sitting.rounds.find((r) => r.round === 4)!;
+        expect(round4.tables[0]).toMatchObject({ table: "A1" });
+        expect(round4.tables[0]!.ns[0]!.name).toBeTruthy();
+        expect(round4.tables.some((t) => [...t.ns, ...t.ew].some((p) => p.sitOut))).toBe(true);
+        expect(round4.start).toMatch(/^\d{4}-/);
+
+        const event = mapSettings(raw("liga", "settings"));
+        expect(tcCurrentRound(event)).toBe(3);
+        expect(tcNextSitting(event, sitting)?.round).toBe(4);
+        expect(tcNextSitting({ ...event, lastPlayedRound: 11 }, sitting)).toBeUndefined();
     });
 });

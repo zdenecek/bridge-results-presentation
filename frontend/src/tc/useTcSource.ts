@@ -19,7 +19,7 @@ export interface TcSource {
     overall?: { to: RouteLocationRaw; label: string };
     /** Route params shared by all pages of this export. */
     params: Record<string, string>;
-    routes: { standings: string; pair: string; boards: string; cross: string; matches: string; match: string; butler?: string };
+    routes: { standings: string; pair: string; boards: string; cross: string; matches: string; match: string; sitting: string; butler?: string };
 }
 
 const exports = new Map<string, TcExport>();
@@ -27,7 +27,7 @@ const exports = new Map<string, TcExport>();
 /** The export open on this page while TC reports it as live, and when it last changed. */
 export const tcLive = reactive({ url: "", live: false, updated: null as Date | null });
 
-function exportFor(url: string): TcExport {
+export function tcExportFor(url: string): TcExport {
     let tc = exports.get(url);
     if (!tc) {
         tc = tcExport(url);
@@ -57,7 +57,7 @@ async function preborRound(slug: string, number: number): Promise<TcSource> {
         back: { to: { name: "prebor-ranking", params: { slug } }, label: t("tc.backTo", { title }) },
         overall: { to: { name: "prebor-ranking", params: { slug } }, label: t("tc.overall") },
         params: { slug, round: String(number) },
-        routes: { standings: "tc-prebor-round", pair: "tc-prebor-pair", boards: "tc-prebor-boards", cross: "tc-prebor-cross", matches: "tc-prebor-matches", match: "tc-prebor-match" },
+        routes: { standings: "tc-prebor-round", pair: "tc-prebor-pair", boards: "tc-prebor-boards", cross: "tc-prebor-cross", matches: "tc-prebor-matches", match: "tc-prebor-match", sitting: "tc-prebor-sitting" },
     };
 }
 
@@ -96,7 +96,7 @@ async function bavlnka(date: string): Promise<TcSource> {
         back: { to: { name: "bavlnka-ranking" }, label: t("tc.backTo", { title: t("tc.bavlnkaRanking") }) },
         overall: { to: { name: "bavlnka-ranking" }, label: t("tc.bavlnkaRanking") },
         params: { date },
-        routes: { standings: "tc-bavlnka", pair: "tc-bavlnka-pair", boards: "tc-bavlnka-boards", cross: "tc-bavlnka-cross", matches: "tc-bavlnka-matches", match: "tc-bavlnka-match" },
+        routes: { standings: "tc-bavlnka", pair: "tc-bavlnka-pair", boards: "tc-bavlnka-boards", cross: "tc-bavlnka-cross", matches: "tc-bavlnka-matches", match: "tc-bavlnka-match", sitting: "tc-bavlnka-sitting" },
     };
 }
 
@@ -138,7 +138,7 @@ async function resultsEvent(season: string, id: number): Promise<TcSource> {
         params: { season, event: String(id) },
         routes: {
             standings: "tc-event", pair: "tc-event-pair", boards: "tc-event-boards", cross: "tc-event-cross",
-            matches: "tc-event-matches", match: "tc-event-match", butler: "tc-event-butler",
+            matches: "tc-event-matches", match: "tc-event-match", sitting: "tc-event-sitting", butler: "tc-event-butler",
         },
     };
 }
@@ -151,8 +151,11 @@ function sourceOf(params: Record<string, unknown>): Promise<TcSource> | undefine
     return undefined;
 }
 
-/** Resolves the export behind the current route and loads its settings. */
-export function useTcSource() {
+/**
+ * Resolves the export behind the current route and loads its settings. A projector polls even
+ * before TC goes live, so it shows the round as soon as play starts.
+ */
+export function useTcSource(options: { poll?: boolean } = {}) {
     const route = useRoute();
     const source = ref<TcSource>();
     const tc = shallowRef<TcExport>();
@@ -171,11 +174,11 @@ export function useTcSource() {
         const current = event.value;
         tcLive.url = found?.url ?? "";
         tcLive.live = !!current?.live;
-        if (!found || !current?.live) return;
+        if (!found || !current || (!current.live && !options.poll)) return;
         timer = setTimeout(async () => {
             try {
                 const fresh = mapSettings(await fetchTc(tcBase(found.url), "settings"));
-                if (!fresh.dataVersion || fresh.dataVersion !== current.dataVersion || !fresh.live) {
+                if (!fresh.dataVersion || fresh.dataVersion !== current.dataVersion || fresh.live !== current.live) {
                     const next = tcExport(found.url);
                     exports.set(found.url, next);
                     event.value = await next.event();
@@ -195,7 +198,7 @@ export function useTcSource() {
         state.value = "loading";
         try {
             const found = await request;
-            const loaded = exportFor(found.url);
+            const loaded = tcExportFor(found.url);
             event.value = await loaded.event();
             source.value = found;
             tc.value = loaded;

@@ -13,6 +13,7 @@
       <td>
         <div class="row-actions">
           <a v-if="event.url" :href="event.url" target="_blank">výsledky</a>
+          <tc-projector-links v-if="isTcExportUrl(event.url)" prefix="tc-event" :params="{ season: admin.season.value, event: String(event.id) }" />
           <button class="link-button" :disabled="admin.busy.value" @click="startEdit">upravit</button>
           <button v-if="event.url" class="link-button" :disabled="admin.busy.value" @click="refetch">stáhnout znovu</button>
           <button class="link-button danger" :disabled="admin.busy.value" @click="remove">smazat</button>
@@ -47,6 +48,8 @@ import ResultsApi, { ResultsEvent, winnerText } from '@/api/ResultsApi';
 import { adminKey } from '@/utils/adminKey';
 import { allSections, resultsAdminKey } from '@/views/admin/results/resultsAdmin';
 import { computed, inject, reactive, ref } from 'vue';
+import TcProjectorLinks from '@/views/admin/TcProjectorLinks.vue';
+import { isTcExportUrl } from '@/tc/useTcSource';
 import { suggestEnglish } from '@/i18n/names';
 
 const props = defineProps<{ event: ResultsEvent; sectionId: number }>();

@@ -89,6 +89,7 @@
                 <td>
                   <div class="row-actions">
                     <button v-if="r.status === 'live'" class="button primary small-button" :disabled="busy" @click="roundAction(r.id, 'restore')">dohráno, počítat</button>
+                    <tc-projector-links v-if="r.source === 'tc' && r.url" prefix="tc-prebor" :params="{ slug: current.slug, round: String(i + 1) }" />
                     <button v-if="r.source === 'tc'" class="link-button" :disabled="busy" @click="roundAction(r.id, 'refetch')">stáhnout znovu</button>
                     <button v-if="r.status !== 'live'" class="link-button" :disabled="busy" @click="roundAction(r.id, 'live')">probíhá</button>
                     <button v-if="r.status === 'ignored'" class="link-button" :disabled="busy" @click="roundAction(r.id, 'restore')">počítat</button>
@@ -180,6 +181,7 @@
 import { suggestEnglish } from '@/i18n/names';
 import PreborApi, { PreborAdminData, PreborCompetition, PreborResultKind, PreborRoundAction } from '@/api/PreborApi';
 import { adminKey } from '@/utils/adminKey';
+import TcProjectorLinks from '@/views/admin/TcProjectorLinks.vue';
 import { computed, reactive, ref, watch } from 'vue';
 
 const data = ref<PreborAdminData>();
