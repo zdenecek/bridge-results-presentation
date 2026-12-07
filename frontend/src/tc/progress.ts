@@ -1,5 +1,5 @@
 import { impsForDifference, trimmedDatum } from "@/model/Scoring";
-import { TcBoard, TcEvent, TcHistory } from "./types";
+import { TcBoard, TcEvent, TcHistory, TcSitting, TcSittingRound } from "./types";
 
 export interface TcStandingAfter {
     round: number;
@@ -80,4 +80,17 @@ export function loadHistories(tc: { history(n: number): Promise<TcHistory> }, ev
 export function isRoundPlayed(event: TcEvent, round: number): boolean {
     if (event.rounds.some((r) => r.round === round && r.live)) return true;
     return event.lastPlayedRound === null || round <= event.lastPlayedRound;
+}
+
+/** The round being played now, or else the last one played. */
+export function tcCurrentRound(event: TcEvent): number | null {
+    const live = event.rounds.filter((r) => r.live).map((r) => r.round);
+    if (live.length) return Math.max(...live);
+    return event.lastPlayedRound;
+}
+
+/** The first round of the sitting still to come, if the event goes on. */
+export function tcNextSitting(event: TcEvent, sitting: TcSitting | null): TcSittingRound | undefined {
+    const current = tcCurrentRound(event) ?? 0;
+    return sitting?.rounds.filter((r) => r.round > current).sort((a, b) => a.round - b.round)[0];
 }

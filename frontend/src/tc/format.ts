@@ -1,4 +1,4 @@
-import { formatNumber } from "@/i18n";
+import { formatNumber, language } from "@/i18n";
 import { TcEvent, TcStanding } from "./types";
 
 export function formatTcScore(event: TcEvent, value: number): string {
@@ -45,4 +45,14 @@ export function tcBoardGroups(event: TcEvent): { round: number; boards: number[]
         previous = played;
     }
     return groups;
+}
+
+/** "19:15", the time a round starts. */
+export function tcTime(iso: string): string {
+    return new Date(iso).toLocaleTimeString(language.value === "en" ? "en-GB" : "cs-CZ", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** TC estimates when later rounds start; only today's estimate is worth showing. */
+export function tcStartToday(iso: string | null, now = new Date()): string | null {
+    return iso && new Date(iso).toDateString() === now.toDateString() ? iso : null;
 }

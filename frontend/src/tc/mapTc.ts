@@ -2,7 +2,7 @@ import { Board, PositionString } from "@/model/Board";
 import { Strain } from "@/model/Scoring";
 import { normalizeVul, parseDeal } from "@/parse/JackPbnParser";
 import {
-    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep, TcSegment, TcButlerRow,
+    TcBoard, TcBoardRow, TcEvent, TcHistory, TcMatch, TcParticipant, TcPerson, TcRound, TcScore, TcStanding, TcVpStep, TcSegment, TcButlerRow, TcSitting,
 } from "./types";
 
 // TC writes its .NET objects as they are; only the fields read here are typed.
@@ -364,4 +364,25 @@ export function mapButler(value: unknown): TcButlerRow[] {
             return rounds;
         }, []),
     }));
+}
+
+export function mapSitting(value: unknown): TcSitting {
+    const raw = obj(value);
+    const people = new Map(list(raw["Participants"]).map((p) => {
+        const participant = mapParticipant(p);
+        return [participant.number, participant] as const;
+    }));
+    const find = (n: unknown): TcParticipant => people.get(tcNumber(n)) ?? { number: tcNumber(n), name: String(n), people: [] };
+    return {
+        session: tcNumber(raw["Session"]) || 1,
+        rounds: list(raw["Rounds"]).map((r) => ({
+            round: tcNumber(r["Round"]),
+            start: tcDate(r["StartTime"]),
+            tables: list(r["Tables"]).map((t) => ({
+                table: str(r["MultipleSections"] ? t["TableFull"] : t["Table"]) || str(t["Table"]),
+                ns: (Array.isArray(t["NsOrHome"]) ? t["NsOrHome"] : []).map(find),
+                ew: (Array.isArray(t["WeOrAway"]) ? t["WeOrAway"] : []).map(find),
+            })),
+        })),
+    };
 }

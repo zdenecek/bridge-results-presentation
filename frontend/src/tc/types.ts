@@ -207,3 +207,23 @@ export interface TcVpStep {
     winner: number;
     loser: number;
 }
+
+/** Who sits where in one round, from TC's `sitting` file. */
+export interface TcSittingTable {
+    /** The table as TC shows it, with the section where there are several. */
+    table: string;
+    ns: TcParticipant[];
+    ew: TcParticipant[];
+}
+
+export interface TcSittingRound {
+    round: number;
+    /** ISO time the round starts, when TC has one. */
+    start: string | null;
+    tables: TcSittingTable[];
+}
+
+export interface TcSitting {
+    session: number;
+    rounds: TcSittingRound[];
+}

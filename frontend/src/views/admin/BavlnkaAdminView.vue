@@ -49,6 +49,7 @@
                 </td>
                 <td>
                   <div class="row-actions">
+                    <tc-projector-links v-if="t.date" prefix="tc-bavlnka" :params="{ date: t.date }" :results="false" />
                     <button v-if="t.status !== 'ok'" class="link-button" :disabled="busy" @click="setStatus(t.id, 'pending')">stáhnout znovu</button>
                     <button v-if="t.status === 'ok'" class="link-button" :disabled="busy" @click="setStatus(t.id, 'ignored')">nepočítat</button>
                   </div>
@@ -125,6 +126,7 @@
 <script setup lang="ts">
 import BavlnkaApi, { BavlnkaAdminData, BavlnkaAdminPlayer, BavlnkaUpdateReport } from '@/api/BavlnkaApi';
 import { adminKey } from '@/utils/adminKey';
+import TcProjectorLinks from '@/views/admin/TcProjectorLinks.vue';
 import { computed, ref } from 'vue';
 
 const data = ref<BavlnkaAdminData>();
