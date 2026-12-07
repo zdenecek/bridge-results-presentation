@@ -23,7 +23,7 @@
               <span v-if="!r.match.ew || r.match.ew.sitOut" class="muted">{{ $t('tc.bye') }}</span><template v-else>{{ r.match.ew.name }}</template>
             </td>
             <td v-for="n in parts" :key="n" class="num part" :class="{ playing: segment(r.match, n)?.live, muted: !segment(r.match, n)?.started }">
-              <template v-if="!r.bye">{{ partText(r.match, n) }}<span v-if="partScored(r.match, n) !== undefined" class="progress" aria-hidden="true"><span v-for="b in boardsPerPart" :key="b" :class="{ scored: b <= partScored(r.match, n)! }"></span></span></template>
+              <template v-if="!r.bye">{{ partText(r.match, n) }}<sup v-if="partScored(r.match, n) !== undefined" class="boards">{{ partScored(r.match, n) }}/{{ boardsPerPart }}</sup><span v-if="partScored(r.match, n) !== undefined" class="progress" aria-hidden="true"><span :style="{ width: `${(100 * partScored(r.match, n)!) / boardsPerPart}%` }"></span></span></template>
             </td>
             <td class="num strong">{{ r.bye ? '' : `${r.match.impsNs} : ${r.match.impsEw}` }}</td>
             <td class="num">{{ r.match.ns.sitOut ? '' : vp(r.match.resultNs) }}</td>
@@ -124,7 +124,7 @@ function partText(m: TcMatch, n: number): string {
   return g?.started ? `${g.impsNs} : ${g.impsEw}` : '–';
 }
 
-/** Boards scored in a part still being played: one block each in its bar. */
+/** Boards scored in a part still being played. */
 const boardsPerPart = computed(() => {
   const total = tcBoardCount(data.value?.boards ?? '');
   return total ? total / Math.max(1, parts.value.length) : 0;
@@ -158,10 +158,9 @@ td.part.playing {
   background: #fdf6ee;
 }
 
-/* A thin bar along the bottom of a part in play, a block a board, so the last few left stand out. */
+/* A thin bar along the bottom of a part in play: the share of its boards scored. */
 td.part {
   position: relative;
-  min-width: 5.6em;
 }
 
 .progress {
@@ -169,19 +168,24 @@ td.part {
   left: 0.45em;
   right: 0.45em;
   bottom: 0.2em;
-  display: flex;
-  gap: 0.1em;
-  height: 0.28em;
-}
-
-.progress > span {
-  flex: 1;
-  border-radius: 0.04em;
+  height: 0.12em;
+  border-radius: 0.06em;
   background: #e6e0d8;
 }
 
-.progress > span.scored {
+.progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
   background: #a07444;
+}
+
+sup.boards {
+  margin-left: 0.3em;
+  color: #8a6a44;
+  font-size: 0.55em;
+  font-weight: 400;
+  line-height: 0;
 }
 
 th.part,
