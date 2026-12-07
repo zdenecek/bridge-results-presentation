@@ -4,7 +4,7 @@ import { gunzipSync } from "zlib";
 import { describe, expect, it } from "vitest";
 import { nsScore } from "@/model/Scoring";
 import { fetchTc, tcBase, tcExport, TcFileMissing } from "@/tc/fetchTc";
-import { mapBoard, mapHistory, mapRound, mapSettings, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
+import { mapBoard, mapButler, mapHistory, mapRound, mapSegment, mapSettings, mapStandings, mapVpTable, tcDate } from "@/tc/mapTc";
 import { standingsByRound, tcDatum } from "@/tc/progress";
 import { tcInitialsName, tcSurnames } from "@/tc/names";
 import { jackGame, jackName, jackSystems, tcPbn } from "@/tc/jack";
@@ -389,5 +389,37 @@ describe("TC live exports", () => {
         expect(board.number).toBe(7);
         expect(board.board).toBeUndefined();
         expect(board.rows.length).toBeGreaterThan(0);
+    });
+});
+
+describe("TC teams", () => {
+    it("reads both rooms of a match part and its IMPs", () => {
+        const seg = mapSegment(raw("liga", "sA1-1-1-0"));
+        expect(seg.host.name).toBe("ACOL");
+        expect(seg.guest.name).toBe("TRUMF");
+        expect(seg.open.ns.people.map((p) => p.last)).toEqual(["Kurka", "Svoboda"]);
+        expect(seg.boards).toHaveLength(14);
+        expect(seg.boards.reduce((s, b) => s + Math.max(0, b.impsHost), 0)).toBe(seg.impsHost);
+        expect(seg.boards.reduce((s, b) => s + Math.max(0, b.impsGuest), 0)).toBe(seg.impsGuest);
+        expect(seg.boards[0]!.open?.contract).toBeDefined();
+    });
+
+    it("reads the parts of league matches", () => {
+        const round = mapRound(raw("liga", "o1-1"));
+        const m = round.matches.find((x) => x.table === "A1")!;
+        expect(m.segments).toHaveLength(2);
+        expect(m.segments.reduce((s, g) => s + g.impsNs, 0)).toBe(m.impsNs);
+        expect(m.segments.reduce((s, g) => s + g.impsEw, 0)).toBe(m.impsEw);
+    });
+
+    it("reads the butler rankings of pairs and of players", () => {
+        const event = mapSettings(raw("liga", "settings"));
+        expect(event.butlers.map((b) => b.pairwise)).toEqual([true, false]);
+        const pairs = mapButler(raw("liga", "butler0"));
+        expect(pairs[0]!.participant.people).toHaveLength(2);
+        expect(pairs[0]!.team?.name).toBeTruthy();
+        const players = mapButler(raw("liga", "butler1"));
+        expect(players[0]!.participant.people).toHaveLength(1);
+        expect(players[0]!.result).toBeCloseTo(pairs[0]!.result, 5);
     });
 });

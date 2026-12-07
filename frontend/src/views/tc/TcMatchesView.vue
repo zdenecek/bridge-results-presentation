@@ -1,14 +1,14 @@
 <template>
   <main-layout>
     <template #hero>
-      <tc-hero :source="source" :state="state" active="matches" :followed="followed" :round-results="event?.hasRoundResults" />
+      <tc-hero :source="source" :state="state" active="matches" :followed="followed" :event="event" />
     </template>
 
     <template #default>
       <div v-if="source && event" class="results-page tc">
         <nav class="pills" :aria-label="$t('tc.tabMatches')">
-          <router-link v-for="r in event.rounds" :key="r.round" :to="matchLink(r.round)" :class="{ active: r.round === current }"
-                       :title="r.live ? $t('tc.liveRound') : undefined">
+          <router-link v-for="r in event.rounds" :key="r.round" :to="matchLink(r.round)" :class="{ active: r.round === current, upcoming: !isRoundPlayed(event, r.round) }"
+                       :title="r.live ? $t('tc.liveRound') : isRoundPlayed(event, r.round) ? undefined : $t('tc.roundNotPlayed')">
             {{ r.round }}<span v-if="r.live" class="live-dot" aria-hidden="true"></span>
           </router-link>
         </nav>
@@ -16,16 +16,16 @@
         <p v-if="roundState === 'error'" class="card empty">{{ $t('tc.error') }}</p>
 
         <section v-if="round" class="card table-card">
-          <h3>{{ $t('tc.matchesOfRound', { n: round.round }) }}<span v-if="round.boards" class="muted"> · {{ $t('common.board') }} {{ round.boards }}</span></h3>
+          <h3>{{ $t('tc.matchesOfRound', { n: round.round }) }}<span v-if="round.boards" class="muted"> · {{ $t('common.board') }} {{ boardsText }}</span></h3>
           <tc-table-menu class="menu" show="showRobotMatches" :robots="split.robots.length > 0" />
           <tc-match-table v-if="together" :matches="[...split.field, ...split.robots]" :source="source" :is-followed="isFollowed"
-                          :is-robot="isRobot" :jack="jack" :first-board="firstBoard" :round="round.round" />
+                          :is-robot="isRobot" :jack="jack" :first-board="firstBoard" :round="round.round" :teams="teams" />
           <p v-else-if="!split.field.length" class="empty">{{ $t('tc.notPlayedYet') }}</p>
-          <tc-match-table v-else :matches="split.field" :source="source" :is-followed="isFollowed" :round="round.round" />
+          <tc-match-table v-else :matches="split.field" :source="source" :is-followed="isFollowed" :round="round.round" :teams="teams" />
           <template v-if="!together && settings.showRobotMatches && split.robots.length">
             <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
             <tc-match-table :matches="split.robots" :source="source" :is-followed="isFollowed"
-                            :is-robot="() => true" :jack="jack" :first-board="firstBoard" :round="round.round" />
+                            :is-robot="() => true" :jack="jack" :first-board="firstBoard" :round="round.round" :teams="teams" />
           </template>
         </section>
 
@@ -36,7 +36,7 @@
               <thead>
                 <tr>
                   <sort-th :sort="afterSort" col="place" class="rank">{{ $t('common.rank') }}</sort-th>
-                  <sort-th :sort="afterSort" col="name">{{ $t('common.pair') }}</sort-th>
+                  <sort-th :sort="afterSort" col="name">{{ teams ? $t('tc.team') : $t('common.pair') }}</sort-th>
                   <sort-th :sort="afterSort" col="total" class="num">{{ $t('common.total') }}</sort-th>
                 </tr>
               </thead>
@@ -82,8 +82,8 @@ import { formatNumber, t } from '@/i18n';
 import { useTcSource } from '@/tc/useTcSource';
 import { useTcFollow } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
-import { formatTcScore } from '@/tc/format';
-import { loadHistories, standingsByRound } from '@/tc/progress';
+import { formatTcScore, tcAsPlayed, tcBoardRange } from '@/tc/format';
+import { isRoundPlayed, loadHistories, standingsByRound } from '@/tc/progress';
 import { TcHistory, TcMatch, TcRound, TcVpStep } from '@/tc/types';
 import { JackPbn } from '@/parse/JackPbnParser';
 
@@ -96,6 +96,14 @@ const histories = shallowRef<TcHistory[]>([]);
 const vpScale = ref<TcVpStep[]>([]);
 const jack = shallowRef<JackPbn | null>(null);
 
+const teams = computed(() => event.value?.kind === 'teams');
+/** The round's boards as played, 1–28 in every league round. */
+const boardsText = computed(() => {
+  const boards = tcBoardRange(round.value?.boards ?? '');
+  if (!event.value || !boards.length) return round.value?.boards ?? '';
+  const [from, to] = [tcAsPlayed(event.value, boards[0]!), tcAsPlayed(event.value, boards[boards.length - 1]!)];
+  return from === to ? String(from) : `${from}–${to}`;
+});
 const firstBoard = computed(() => Number(/^\d+/.exec(round.value?.boards ?? '')?.[0]) || undefined);
 
 const current = computed(() => {

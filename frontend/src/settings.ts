@@ -27,10 +27,12 @@ export interface Settings {
     showRobotMatches: boolean;
     /** On a phone, NS and EW one under the other in one column. */
     compactPairs: boolean;
+    /** The frequency summary under a board's results. */
+    showFrequency: boolean;
 }
 
 function defaults(): Settings {
-    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false, showRobotMatches: false, compactPairs: true };
+    return { followPairs: {}, followPlayer: "", showHcp: false, showDd: true, resultsOrder: "score", theme: "auto", showRobots: true, robotsTogether: false, showRobotMatches: false, compactPairs: true, showFrequency: true };
 }
 
 function read(): Settings {

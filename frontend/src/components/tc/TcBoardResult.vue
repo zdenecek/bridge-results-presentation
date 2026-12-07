@@ -1,17 +1,17 @@
 <template>
   <div class="flex flex-column justify-center board-results">
-    <h3>{{ $t('common.boardNumber', { n: board.number }) }}</h3>
+    <h3>{{ $t('common.boardNumber', { n: asPlayed }) }}<span v-if="round" class="round-of"> · {{ $t('common.round', { n: round }) }}</span></h3>
 
     <div class="flex flex-column justify-center board-with-results">
       <div class="deal-side">
-        <BoardPartial v-if="board.board" :board="board.board" :number="board.number" />
+        <BoardPartial v-if="board.board" :board="board.board" :number="asPlayed" />
         <div v-else class="no-deal">{{ $t(event.live ? 'tc.dealAfterRound' : 'tournament.boardUnavailable') }}</div>
         <p v-if="datum !== undefined" class="datum">{{ $t('tc.datum', { value: datum }) }}</p>
         <p v-else-if="board.nsAverage !== undefined" class="datum">{{ $t('common.averageValue', { value: board.nsAverage }) }}</p>
       </div>
 
       <div class="tables">
-        <tc-table-menu class="menu" :robots="split.robots.length > 0" />
+        <tc-table-menu class="menu" :robots="split.robots.length > 0" :frequency="shown.length >= FREQUENCY_FROM" />
         <tc-board-table v-if="together" :rows="merged" :event="event" :source="source"
                         :is-followed="isFollowed" :is-robot="isRobot" :jack="jack" :board="board" />
         <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" />
@@ -20,7 +20,7 @@
           <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed"
                           :is-robot="() => true" :jack="jack" :board="board" />
         </template>
-        <tc-board-frequency v-if="shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
+        <tc-board-frequency v-if="settings.showFrequency && shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
       </div>
     </div>
   </div>
@@ -36,6 +36,7 @@ import { settings } from '@/settings';
 import { JackPbn } from '@/parse/JackPbnParser';
 import { splitRobots } from '@/tc/robots';
 import { tcDatum } from '@/tc/progress';
+import { tcAsPlayed, tcBoardGroups } from '@/tc/format';
 import { TcBoard, TcBoardRow, TcEvent, TcParticipant } from '@/tc/types';
 import { TcSource } from '@/tc/useTcSource';
 
@@ -48,6 +49,12 @@ const props = defineProps<{
 }>();
 
 const split = computed(() => splitRobots(props.board, props.event));
+const asPlayed = computed(() => tcAsPlayed(props.event, props.board.number));
+/** The round, when boards are numbered again every round. */
+const round = computed(() => {
+  const groups = tcBoardGroups(props.event);
+  return groups.length > 1 ? groups.find((g) => g.boards.includes(props.board.number))?.round : undefined;
+});
 /** Players' and Jack's tables in one list, by the NS score. */
 const merged = computed(() => [...split.value.field, ...split.value.robots]
   .sort((a, b) => (b.score?.nsScore ?? -Infinity) - (a.score?.nsScore ?? -Infinity)));
@@ -83,6 +90,11 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
 
 .menu {
   margin-bottom: -4px;
+}
+
+.round-of {
+  color: var(--ink-muted);
+  font-weight: 500;
 }
 
 .no-deal {

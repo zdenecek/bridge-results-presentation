@@ -42,6 +42,7 @@ import TcBoardsView from "@/views/tc/TcBoardsView.vue";
 import TcCrosstableView from "@/views/tc/TcCrosstableView.vue";
 import TcMatchesView from "@/views/tc/TcMatchesView.vue";
 import TcMatchView from "@/views/tc/TcMatchView.vue";
+import TcButlerView from "@/views/tc/TcButlerView.vue";
 
 /** The pages of one Tournament Calculator export under `base`. */
 function tcRoutes(base: string, standings: string, prefix: string, title: () => string): RouteRecordRaw[] {
@@ -53,6 +54,7 @@ function tcRoutes(base: string, standings: string, prefix: string, title: () => 
         { path: `${base}/krizova`, name: `${prefix}-cross`, component: TcCrosstableView, meta },
         { path: `${base}/zapasy/:match(\\d+)?`, name: `${prefix}-matches`, component: TcMatchesView, meta },
         { path: `${base}/zapasy/:match(\\d+)/stul/:table`, name: `${prefix}-match`, component: TcMatchView, meta },
+        { path: `${base}/butler/:butler(\\d+)?`, name: `${prefix}-butler`, component: TcButlerView, meta },
     ];
 }
 
@@ -117,6 +119,7 @@ const routes: Array<RouteRecordRaw> = [
         meta: { title: () => t("routes.bavlnka") },
     },
     ...tcRoutes("/bavlnka/:date(\\d{4}-\\d{2}-\\d{2})", "tc-bavlnka", "tc-bavlnka", () => t("routes.bavlnka")),
+    ...tcRoutes("/vysledky/:season(\\d{4}-\\d{2})/turnaj/:event(\\d+)", "tc-event", "tc-event", () => t("results.title")),
     {
         path: "/vysledky/:season(\\d{4}-\\d{2})?",
         name: "results",

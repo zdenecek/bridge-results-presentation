@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="board-stepper">
     <nav class="pills board-pills" :aria-label="$t('stepper.label')">
-      <router-link v-for="b in boards" :key="b" :class="{ active: current === b }" :to="to(b)">{{ b }}</router-link>
+      <router-link v-for="b in boards" :key="b" :class="{ active: current === b }" :to="to(b)">{{ name(b) }}</router-link>
       <router-link :class="{ active: current === 'all' }" :to="to('all')">{{ $t('stepper.all') }}</router-link>
     </nav>
 
@@ -10,9 +10,9 @@
       <router-link v-if="prev !== undefined" class="step-btn" :to="to(prev)">{{ $t('stepper.prev') }}</router-link>
       <span v-else class="step-btn disabled" aria-hidden="true">{{ $t('stepper.prev') }}</span>
 
-      <span class="step-label">{{ current }} / {{ boards[boards.length - 1] }}</span>
+      <span class="step-label">{{ typeof current === 'number' ? name(current) : current }} / {{ name(boards[boards.length - 1]!) }}</span>
       <select class="step-select" :value="current" :aria-label="$t('stepper.label')" @change="pick">
-        <option v-for="b in boards" :key="b" :value="b">{{ $t('common.boardN', { n: b }) }}</option>
+        <option v-for="b in boards" :key="b" :value="b">{{ $t('common.boardN', { n: name(b) }) }}</option>
         <option value="all">{{ $t('stepper.allBoards') }}</option>
       </select>
 
@@ -30,7 +30,11 @@ const props = defineProps<{
   boards: number[];
   current: number | 'all' | undefined;
   to: (board: number | 'all') => RouteLocationRaw;
+  /** How a board is called, when it was played under another number. */
+  label?: (board: number) => string;
 }>();
+
+const name = (b: number) => props.label ? props.label(b) : String(b);
 
 const router = useRouter();
 const root = ref<HTMLElement>();

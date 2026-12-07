@@ -75,3 +75,9 @@ export function loadHistories(tc: { history(n: number): Promise<TcHistory> }, ev
     }
     return all;
 }
+
+/** The league lists every round in advance: a round counts once played or while it is being played. */
+export function isRoundPlayed(event: TcEvent, round: number): boolean {
+    if (event.rounds.some((r) => r.round === round && r.live)) return true;
+    return event.lastPlayedRound === null || round <= event.lastPlayedRound;
+}

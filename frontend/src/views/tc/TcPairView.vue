@@ -1,7 +1,7 @@
 <template>
   <main-layout>
     <template #hero>
-      <tc-hero :source="source" :state="state" active="pair" :followed="followed" :round-results="event?.hasRoundResults"
+      <tc-hero :source="source" :state="state" active="pair" :followed="followed" :event="event"
                :title="history?.participant.name ?? $t('tc.tabPair')" :status="status" />
     </template>
 
@@ -9,15 +9,15 @@
       <div v-if="source && event" class="results-page tc">
         <div class="picker card">
           <label>
-            <span>{{ $t('tc.pickPair') }}</span>
+            <span>{{ $t(event.kind === 'teams' ? 'tc.pickTeam' : 'tc.pickPair') }}</span>
             <select :value="pair ?? ''" @change="pick">
               <option value="" disabled>–</option>
               <option v-for="p in pairs" :key="p.number" :value="p.number">{{ p.number }}. {{ p.name }}</option>
             </select>
           </label>
           <tc-pbn-button v-if="history" class="pbn" :label="$t('tc.downloadPairPbn')" @download="downloadPbn" />
-          <follow-button v-if="pair !== undefined" quiet :active="followed === pair" :label="$t('settings.followPair')"
-                         :active-label="$t('settings.followingPair')" @toggle="toggle(pair)" />
+          <follow-button v-if="pair !== undefined" quiet :active="followed === pair" :label="$t(event.kind === 'teams' ? 'tc.followTeam' : 'settings.followPair')"
+                         :active-label="$t(event.kind === 'teams' ? 'tc.followingTeam' : 'settings.followingPair')" @toggle="toggle(pair)" />
         </div>
 
         <template v-if="pair === undefined">
@@ -45,7 +45,8 @@
             </li>
           </ul>
 
-          <tc-pair-round v-for="round in history.rounds" :key="`${round.session}-${round.round}`"
+          <tc-team-rounds v-if="event.kind === 'teams'" :history="history" :source="source" :progress="progress" :event="event" />
+          <tc-pair-round v-for="round in history.rounds" v-else :key="`${round.session}-${round.round}`"
                          :round="round" :event="event" :source="source" :is-followed="isFollowed"
                          :after="progress.get(round.round)" />
         </template>
@@ -58,6 +59,7 @@
 import MainLayout from '@/layouts/MainLayout.vue';
 import TcHero from '@/components/tc/TcHero.vue';
 import TcPairRound from '@/components/tc/TcPairRound.vue';
+import TcTeamRounds from '@/components/tc/TcTeamRounds.vue';
 import FollowButton from '@/components/partial/FollowButton.vue';
 import TcPbnButton from '@/components/tc/TcPbnButton.vue';
 import { computed, ref, watch } from 'vue';
@@ -218,10 +220,18 @@ function pairLink(p: number) {
   background: var(--followed);
 }
 
+/* Players side by side, a team's six or seven fit in two or three lines. */
+.players {
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 2px 20px;
+  font-size: 0.875rem;
+}
+
 .players li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0 8px;
+  white-space: nowrap;
 }
 </style>

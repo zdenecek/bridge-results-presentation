@@ -1,7 +1,7 @@
 <template>
   <main-layout>
     <template #hero>
-      <tc-hero :source="source" :state="state" active="standings" :followed="followed" :round-results="event?.hasRoundResults" />
+      <tc-hero :source="source" :state="state" active="standings" :followed="followed" :event="event" />
     </template>
 
     <template #default>
@@ -15,7 +15,7 @@
                 <tr>
                   <sort-th :sort="sort" col="rank" class="rank">{{ $t('common.rank') }}</sort-th>
                   <sort-th :sort="sort" col="number" class="num muted">{{ $t('tc.number') }}</sort-th>
-                  <sort-th :sort="sort" col="name">{{ $t('common.pair') }}</sort-th>
+                  <sort-th :sort="sort" col="name">{{ event.kind === 'teams' ? $t('tc.team') : $t('common.pair') }}</sort-th>
                   <sort-th v-if="hasAdjustments" :sort="sort" col="adjustment" class="num">{{ $t('tc.adjustment') }}</sort-th>
                   <sort-th :sort="sort" col="score" class="num">{{ $t('common.result') }}</sort-th>
                 </tr>
@@ -65,8 +65,9 @@ const sort = useSort(() => standings.value ?? [], {
   adjustment: (s) => s.adjustment,
 });
 
-/** % out of 100, VP out of 20 for every round. */
-const scale = computed(() => event.value?.scoring === 'mp' ? 100 : 20 * Math.max(1, event.value?.rounds.length ?? 1));
+/** % out of 100, VP out of 20 for every round played so far. */
+const scale = computed(() => event.value?.scoring === 'mp' ? 100
+  : 20 * Math.max(1, event.value?.lastPlayedRound ?? event.value?.rounds.length ?? 1));
 
 const hasAdjustments = computed(() => standings.value?.some((s) => s.adjustment) ?? false);
 
