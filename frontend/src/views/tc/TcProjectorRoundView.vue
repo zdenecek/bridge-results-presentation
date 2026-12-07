@@ -16,10 +16,10 @@
         <tbody>
           <tr v-for="r in chunk" :key="r.match.table">
             <td class="num strong">{{ r.bye ? '' : r.match.table }}</td>
-            <td :class="{ strong: r.winner === 0 }">
+            <td>
               <span v-if="r.match.ns.sitOut" class="muted">{{ $t('tc.bye') }}</span><template v-else>{{ r.match.ns.name }}</template>
             </td>
-            <td :class="{ strong: r.winner === 1 }">
+            <td>
               <span v-if="!r.match.ew || r.match.ew.sitOut" class="muted">{{ $t('tc.bye') }}</span><template v-else>{{ r.match.ew.name }}</template>
             </td>
             <td v-for="n in parts" :key="n" class="num part" :class="{ playing: segment(r.match, n)?.live, muted: !segment(r.match, n)?.started }">
@@ -36,22 +36,24 @@
     </template>
 
     <template v-if="standings.length" #aside>
-      <table class="standings">
-        <thead>
-          <tr>
-            <th class="num">{{ $t('common.rank') }}</th>
-            <th>{{ teams ? $t('tc.team') : $t('common.pair') }}</th>
-            <th class="num">{{ $t('common.total') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="s in standings" :key="s.participant.number">
-            <td class="num">{{ formatTcRank(s) }}</td>
-            <td>{{ s.participant.name }}</td>
-            <td class="num strong">{{ formatTcScore(event!, s.score) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="standings">
+        <table v-for="(part, i) in standingColumns" :key="i">
+          <thead>
+            <tr>
+              <th class="num">{{ $t('common.rank') }}</th>
+              <th>{{ teams ? $t('tc.team') : $t('common.pair') }}</th>
+              <th class="num">{{ $t('common.total') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="s in part" :key="s.participant.number">
+              <td class="num">{{ formatTcRank(s) }}</td>
+              <td>{{ s.participant.name }}</td>
+              <td class="num strong">{{ formatTcScore(event!, s.score) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </template>
   </tc-projector>
 </template>
@@ -126,6 +128,11 @@ const hasAdjustments = computed(() => rows.value.some((r) => r.match.adjustmentN
 const adjustment = (m: TcMatch) => m.adjustmentNs || m.adjustmentEw ? `${vp(m.adjustmentNs)} : ${vp(m.adjustmentEw)}` : '';
 
 const standings = computed(() => allStandings.value.filter((s) => !s.participant.sitOut));
+/** The standings in two columns side by side, under the matches. */
+const standingColumns = computed(() => {
+  const half = Math.ceil(standings.value.length / 2);
+  return [standings.value.slice(0, half), standings.value.slice(half)].filter((c) => c.length);
+});
 
 const tableOrder = (m: TcMatch) => Number(/(\d+)$/.exec(m.table)?.[1] ?? 0);
 const winner = (m: TcMatch, bye: boolean) => bye || m.resultNs === m.resultEw ? -1 : m.resultNs > m.resultEw ? 0 : 1;
@@ -137,10 +144,16 @@ watch([source, subtitle], () => {
 </script>
 
 <style scoped>
-/* The part being played: a faint warm tint and a thin red line under it. */
+.standings {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 3vw;
+}
+
+/* The part being played: a faint warm tint. */
 td.part.playing {
-  background: #fff3e6 !important;
-  box-shadow: inset 0 -0.12em 0 #e8a06a;
+  background: #fdf6ee;
 }
 
 th.part,
