@@ -13,11 +13,11 @@
       <div class="tables">
         <tc-table-menu class="menu" :robots="split.robots.length > 0" :frequency="shown.length >= FREQUENCY_FROM" />
         <tc-board-table v-if="together" :rows="merged" :event="event" :source="source"
-                        :is-followed="isFollowed" :follow-row="followRow" :is-robot="isRobot" :jack="jack" :board="board" />
-        <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow" />
+                        :is-followed="isFollowed" :follow-row="followRow" :room="room" :is-robot="isRobot" :jack="jack" :board="board" />
+        <tc-board-table v-else :rows="split.field" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow" :room="room" />
         <template v-if="!together && settings.showRobots && split.robots.length">
           <h4 class="robots-head">{{ $t('tc.robots') }}</h4>
-          <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow"
+          <tc-board-table :rows="split.robots" :event="event" :source="source" :is-followed="isFollowed" :follow-row="followRow" :room="room"
                           :is-robot="() => true" :jack="jack" :board="board" />
         </template>
         <tc-board-frequency v-if="settings.showFrequency && shown.length >= FREQUENCY_FROM" :rows="shown" :event="event" />
@@ -37,7 +37,7 @@ import { JackPbn } from '@/parse/JackPbnParser';
 import { splitRobots } from '@/tc/robots';
 import { tcDatum } from '@/tc/progress';
 import { tcAsPlayed, tcBoardGroups } from '@/tc/format';
-import { TcBoard, TcBoardRow, TcEvent, TcParticipant } from '@/tc/types';
+import { TcBoard, TcBoardRow, TcEvent, TcParticipant, TcRoom } from '@/tc/types';
 import { TcSource } from '@/tc/useTcSource';
 
 const props = defineProps<{
@@ -46,6 +46,7 @@ const props = defineProps<{
   source: TcSource;
   isFollowed: (p: TcParticipant) => boolean;
   followRow?: (row: TcBoardRow) => boolean | undefined;
+  room?: (row: TcBoardRow) => TcRoom | undefined;
   jack?: JackPbn | null;
 }>();
 

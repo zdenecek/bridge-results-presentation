@@ -7,10 +7,11 @@
           <sort-th :sort="sort" col="ns" class="wide-only">NS</sort-th>
           <sort-th :sort="sort" col="ew" class="wide-only">EW</sort-th>
           <sort-th :sort="sort" col="contract" class="contract">{{ $t('common.contract') }}</sort-th>
-          <sort-th :sort="sort" col="lead" class="optional">{{ $t('common.lead') }}</sort-th>
+          <sort-th :sort="sort" col="lead" class="lead-col">{{ $t('common.lead') }}</sort-th>
           <sort-th :sort="sort" col="nsScore" class="num wide-only">NS</sort-th>
           <sort-th :sort="sort" col="ewScore" class="num wide-only">EW</sort-th>
-          <sort-th :sort="sort" col="nsResult" class="num stacked">{{ event.scoring === 'mp' ? unit : `${unit} NS` }}</sort-th>
+          <sort-th :sort="sort" col="nsScore" class="num stacked">NS</sort-th>
+          <sort-th :sort="sort" col="nsResult" class="num stacked">{{ unit }}</sort-th>
           <sort-th :sort="sort" col="nsResult" class="num wide-only">{{ unit }} NS</sort-th>
           <sort-th :sort="sort" col="ewResult" class="num wide-only">{{ unit }} EW</sort-th>
           <th v-if="jack"><span class="visually-hidden">{{ $t('tc.replay') }}</span></th>
@@ -23,25 +24,29 @@
                   :class="{ 'followed-name': sideFollowed(row, side) }">
               <span class="side">{{ side.toUpperCase() }}</span>
               <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
-              <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)">{{ tcSurnames(p).join(' – ') }}</router-link>
+              <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)"
+                           :title="seated(row, side) ? p.name : undefined">
+                <template v-for="(n, j) in surnames(row, side, p)" :key="j">{{ j ? ' ' : '' }}<span :class="{ player: surnames(row, side, p).length > 1 }">{{ n }}</span></template>
+              </router-link>
             </span>
           </td>
           <td v-for="side in (['ns', 'ew'] as const)" :key="side" class="col-name wide-only"
               :class="{ 'followed-name': sideFollowed(row, side) }">
             <span v-if="isRobot?.(row)">{{ robotName(row, side) }}</span>
             <router-link v-for="p in row[side]" v-else :key="p.number" :to="pairLink(p.number)" :title="p.name">
-              <template v-if="tcInitials(p)">
-                <template v-for="(n, j) in tcInitials(p)" :key="j">{{ j ? ' ' : '' }}<span class="player">{{ j < tcInitials(p)!.length - 1 ? `${n} –` : n }}</span></template>
+              <template v-if="initials(row, side, p)">
+                <template v-for="(n, j) in initials(row, side, p)" :key="j">{{ j ? ' ' : '' }}<span class="player">{{ n }}</span></template>
               </template>
-              <template v-else>{{ p.name }}</template>
+              <template v-else>{{ (seated(row, side) ?? p).name }}</template>
+              <span v-if="seated(row, side)" class="team">{{ p.name }}</span>
             </router-link>
           </td>
           <template v-if="row.score?.weighted">
-            <td class="stacked"><tc-weighted-score :score="row.score" points /></td>
+            <td colspan="2" class="stacked"><tc-weighted-score :score="row.score" points /></td>
             <td colspan="4" class="wide-only"><tc-weighted-score :score="row.score" points /></td>
           </template>
           <template v-else-if="row.score?.artificial || !row.score">
-            <td class="muted stacked">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
+            <td colspan="2" class="muted stacked">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
             <td colspan="4" class="muted wide-only">{{ row.score?.artificial ?? $t('common.notPlayed') }}</td>
           </template>
           <template v-else>
@@ -50,15 +55,16 @@
                                 :contract="contractText(row.score)" :declarer="row.score.declarer ?? ''" />
               <span v-if="row.score.overtricks !== undefined" class="tricks">{{ formatResult(row.score.overtricks) }}</span>
             </td>
-            <td class="optional">
+            <td class="lead-col">
               <template v-if="row.score.lead"><suit-partial :suit="row.score.lead[0]!" />{{ row.score.lead.slice(1) }}</template>
             </td>
             <td class="num wide-only">{{ (row.score.nsScore ?? 0) > 0 ? row.score.nsScore : '' }}</td>
             <td class="num wide-only">{{ (row.score.nsScore ?? 0) < 0 ? -row.score.nsScore! : '' }}</td>
+            <td class="num stacked">{{ signed(row.score.nsScore) }}</td>
           </template>
           <td class="num stacked result-pair">
             <span class="strong">{{ formatTcBoardResult(event, row.nsResult) }}</span>
-            <span v-if="event.scoring === 'mp'">{{ formatTcBoardResult(event, row.ewResult) }}</span>
+            <span v-if="event.scoring === 'mp' || row.ewResult !== -row.nsResult">{{ formatTcBoardResult(event, row.ewResult) }}</span>
           </td>
           <td class="num strong wide-only score">{{ formatTcBoardResult(event, row.nsResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.nsResult" :max="100" /></td>
           <td class="num wide-only score">{{ formatTcBoardResult(event, row.ewResult) }}<tc-bar v-if="event.scoring === 'mp'" :value="row.ewResult" :max="100" /></td>
@@ -84,7 +90,7 @@ import { formatContract, formatResult } from '@/model/Scoring';
 import { formatTcBoardResult } from '@/tc/format';
 import { contractRank } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
-import { TcBoard, TcBoardRow, TcEvent, TcParticipant, TcScore } from '@/tc/types';
+import { TcBoard, TcBoardRow, TcEvent, TcParticipant, TcRoom, TcScore } from '@/tc/types';
 import { JackPbn } from '@/parse/JackPbnParser';
 import { jackGame, jackName, jackSystems } from '@/tc/jack';
 import { getBBOPlayUrl } from '@/utils/handviewers';
@@ -97,6 +103,8 @@ const props = defineProps<{
   isFollowed: (p: TcParticipant) => boolean;
   /** Overrides `isFollowed` for a row, when it knows who sat there. */
   followRow?: (row: TcBoardRow) => boolean | undefined;
+  /** Teams: the pairs that sat at the row's table; the teams are named beside them. */
+  room?: (row: TcBoardRow) => TcRoom | undefined;
   /** Rows of TC's robot pairs: shown as Jack, greyed and without links. */
   isRobot?: (row: TcBoardRow) => boolean;
   /** Jack's games for the robot tables, to replay them in the BBO handviewer. */
@@ -117,6 +125,25 @@ const sort = useSort(() => props.rows, {
   nsResult: (r) => r.nsResult,
   ewResult: (r) => r.ewResult,
 });
+
+/** Teams: the pair that sat on the side, when the segment file names its players. */
+function seated(r: TcBoardRow, side: 'ns' | 'ew'): TcParticipant | undefined {
+  const pair = props.room?.(r)?.[side];
+  return pair && tcInitials(pair) ? pair : undefined;
+}
+
+/** "Russell –", "Táborský": a pair breaks only between its players. */
+const dashed = (names: string[]) => names.map((n, i) => i < names.length - 1 ? `${n} –` : n);
+
+/** Players' surnames, each kept whole; a team's name may break between its words. */
+const surnames = (r: TcBoardRow, side: 'ns' | 'ew', p: TcParticipant) => dashed(tcSurnames(seated(r, side) ?? p));
+
+function initials(r: TcBoardRow, side: 'ns' | 'ew', p: TcParticipant): string[] | undefined {
+  const names = tcInitials(seated(r, side) ?? p);
+  return names && dashed(names);
+}
+
+const signed = (v: number | undefined) => (v === undefined ? '' : v > 0 ? `+${v}` : String(v));
 
 const rowFollowed = (r: TcBoardRow) => props.followRow?.(r) ?? [...r.ns, ...r.ew].some((p) => props.isFollowed(p));
 const sideFollowed = (r: TcBoardRow, side: 'ns' | 'ew') => rowFollowed(r) && r[side].some((p) => props.isFollowed(p));
@@ -170,12 +197,6 @@ function pairLink(pair: number) {
   clip: rect(0 0 0 0);
 }
 
-@media (max-width: 520px) {
-  .optional {
-    display: none;
-  }
-}
-
 .stacked {
   display: none;
 }
@@ -198,6 +219,11 @@ function pairLink(pair: number) {
   display: block;
 }
 
+.col-name .team {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
 .tricks {
   margin-left: 6px;
   color: var(--ink-muted);
@@ -207,10 +233,10 @@ function pairLink(pair: number) {
   display: flex;
   gap: 6px;
   align-items: baseline;
-  white-space: nowrap;
 }
 
 .stacked .side {
+  flex: none;
   min-width: 1.6em;
   color: var(--faint);
   font-size: 0.6875rem;
