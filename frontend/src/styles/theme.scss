@@ -19,6 +19,9 @@
   --on-felt: #fff;
   /* Text on the white chips over the suits band. */
   --suit-black: #000;
+  /* Shade over the suits band, dark enough that its text reads. */
+  --suits-veil: rgba(0, 0, 0, 0.66);
+  --suits-veil-footer: rgba(0, 0, 0, 0.72);
 
   --ink: #222;
   --ink-muted: #5f6661;
@@ -62,6 +65,9 @@
     --felt-fill: #1f7d1f;
     --felt-fill-hover: #2a962a;
     --felt-line: rgba(92, 193, 92, 0.45);
+    /* Quieter suits next to the dark page. */
+    --suits-veil: rgba(15, 18, 16, 0.8);
+    --suits-veil-footer: rgba(15, 18, 16, 0.84);
 
     --ink: #e3e7e4;
     --ink-muted: #9ca59e;
