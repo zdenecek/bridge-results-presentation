@@ -14,30 +14,31 @@
 
         <section class="card table-card">
           <h3>{{ event.butlers[current]?.name }}</h3>
-          <p class="empty">{{ $t('tc.butlerHelp') }}</p>
           <p v-if="rowsState === 'error'" class="empty">{{ $t('tc.error') }}</p>
           <div v-else class="table-scroll">
-            <table class="table">
+            <table class="table butler">
               <thead>
                 <tr>
-                  <sort-th :sort="sort" col="place" class="rank">{{ $t('common.rank') }}</sort-th>
+                  <sort-th :sort="sort" col="place" class="rank"><abbr :title="$t('common.rank')">#</abbr></sort-th>
                   <sort-th :sort="sort" col="name">{{ event.butlers[current]?.pairwise ? $t('common.pair') : $t('common.player') }}</sort-th>
-                  <sort-th :sort="sort" col="team" class="optional">{{ $t('tc.team') }}</sort-th>
-                  <th v-for="n in rounds" :key="n" class="num wide">{{ $t('common.roundShort', { n }) }}</th>
-                  <sort-th :sort="sort" col="boards" class="num optional">{{ $t('tc.boardsPlayed') }}</sort-th>
-                  <sort-th :sort="sort" col="result" class="num">{{ $t('tc.impsPerBoard') }}</sort-th>
+                  <sort-th :sort="sort" col="result" class="num"><abbr :title="$t('tc.impsPerBoard')">{{ $t('tc.impsPerBoardShort') }}</abbr></sort-th>
+                  <sort-th :sort="sort" col="boards" class="num"><abbr :title="$t('tc.boardsPlayed')">{{ $t('tc.boardsPlayedShort') }}</abbr></sort-th>
+                  <sort-th :sort="sort" col="team">{{ $t('tc.team') }}</sort-th>
+                  <th v-for="n in rounds" :key="n" class="num">{{ $t('common.roundShort', { n }) }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="r in sort.sorted.value" :key="r.participant.number" :class="{ followed: isFollowed(r.participant) }">
                   <td class="rank">{{ r.place }}.</td>
-                  <td class="col-name" :class="{ 'followed-name': isFollowed(r.participant) }">{{ r.participant.name }}</td>
-                  <td class="optional">
+                  <td class="col-name" :class="{ 'followed-name': isFollowed(r.participant) }">
+                    <template v-for="(n, j) in players(r)" :key="j">{{ j ? ' ' : '' }}<span class="player">{{ n }}</span></template>
+                  </td>
+                  <td class="num strong">{{ imps(r.result) }}</td>
+                  <td class="num muted">{{ r.boards }}</td>
+                  <td>
                     <router-link v-if="r.team" :to="teamLink(r.team.number)">{{ r.team.name }}</router-link>
                   </td>
-                  <td v-for="n in rounds" :key="n" class="num wide muted">{{ roundImps(r, n) }}</td>
-                  <td class="num muted optional">{{ r.boards }}</td>
-                  <td class="num strong">{{ imps(r.result) }}</td>
+                  <td v-for="n in rounds" :key="n" class="num muted">{{ roundImps(r, n) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -91,6 +92,12 @@ const sort = useSort(() => rows.value, {
 
 /** Rounds anyone played, a column each with their IMPs in it. */
 const rounds = computed(() => [...new Set(rows.value.flatMap((r) => r.rounds.map((x) => x.round)))].sort((a, b) => a - b));
+/** "Helena Valčíková -", "Josef Kurka": a pair breaks only between its players. */
+function players(r: TcButlerRow): string[] {
+  const names = r.participant.name.split(' - ');
+  return names.map((x, i) => i < names.length - 1 ? `${x} -` : x);
+}
+
 function roundImps(r: TcButlerRow, round: number): string {
   const x = r.rounds.find((y) => y.round === round);
   return x ? (x.imps > 0 ? '+' : '') + formatNumber(x.imps, { maximumFractionDigits: 0 }) : '';
@@ -123,19 +130,25 @@ function teamLink(team: number) {
   color: var(--ink-muted);
 }
 
-.wide {
-  display: none;
+/* Every column stays: the table scrolls sideways, the result right after the name. */
+abbr {
+  text-decoration: none;
 }
 
-@media (min-width: 900px) {
-  .wide {
-    display: table-cell;
-  }
+.butler td {
+  white-space: nowrap;
 }
 
-@media (max-width: 520px) {
-  .optional {
-    display: none;
-  }
+.butler th + th,
+.butler td + td {
+  border-left: 1px solid var(--rule);
+}
+
+.butler td.col-name {
+  white-space: normal;
+}
+
+.player {
+  white-space: nowrap;
 }
 </style>
