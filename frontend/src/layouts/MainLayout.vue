@@ -78,7 +78,7 @@ const lightOnly = computed(() => isLightOnly(String(route.name ?? '')));
 .layout-header .image {
   padding: 15px;
   /* Dark enough that the title reads over the red suits. */
-  background: linear-gradient(rgba(0, 0, 0, 0.66), rgba(0, 0, 0, 0.66)), url('@/assets/suits.webp');
+  background: linear-gradient(var(--suits-veil), var(--suits-veil)), url('@/assets/suits.webp');
   background-size: cover;
 }
 
@@ -129,7 +129,7 @@ footer {
 .footer-wrapper {
   padding: 10px 15px;
   /* Same shade as the header, so text on it reads as well. */
-  background: linear-gradient(rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.72)), url('@/assets/suits.webp');
+  background: linear-gradient(var(--suits-veil-footer), var(--suits-veil-footer)), url('@/assets/suits.webp');
   background-size: cover;
   display: flex;
   justify-content: center;
