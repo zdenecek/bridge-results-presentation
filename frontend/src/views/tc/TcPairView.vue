@@ -15,7 +15,7 @@
               <option v-for="p in pairs" :key="p.number" :value="p.number">{{ p.number }}. {{ p.name }}</option>
             </select>
           </label>
-          <tc-pbn-button v-if="history" class="pbn" :label="$t('tc.downloadPairPbn')" @download="downloadPbn" />
+          <tc-pbn-button v-if="history && event.kind !== 'teams'" class="pbn" :label="$t('tc.downloadPairPbn')" @download="downloadPbn" />
           <follow-button v-if="pair !== undefined" quiet :active="followed === pair" :label="$t(event.kind === 'teams' ? 'tc.followTeam' : 'settings.followPair')"
                          :active-label="$t(event.kind === 'teams' ? 'tc.followingTeam' : 'settings.followingPair')" @toggle="toggle(pair)" />
         </div>
