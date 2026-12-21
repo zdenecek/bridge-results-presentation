@@ -365,6 +365,7 @@ const cs = {
         matchStatus: "{subtitle} · {round}. kolo, stůl {table}",
         matchBoards: "Rozdání {boards}",
         showMatch: "Zobrazit zápas po rozdáních",
+        boardsAfterFirstRound: "Rozdání Tournament Calculator zveřejní, až se dohraje první kolo.",
         boardsAfterRound: "Tournament Calculator zveřejní rozdání tohoto kola, až se dohraje. Zatím jsou známé jen IMPy a VP zápasu.",
         matchNotPlayed: "Zápas se ještě nehrál.",
         noBoardsYet: "Rozdání tohoto zápasu ještě nejsou zveřejněná.",

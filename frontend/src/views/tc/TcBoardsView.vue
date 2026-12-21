@@ -13,11 +13,14 @@
             {{ $t('common.round', { n: g.round }) }}
           </router-link>
         </nav>
-        <BoardStepper :key="group?.round" :boards="group?.boards ?? event.boards" :current="current" :to="boardLink"
-                      :label="(b) => String(tcAsPlayed(event!, b))" />
-        <p class="downloads">
-          <tc-pbn-button :label="$t('tc.downloadPbn')" :busy="downloading" @download="downloadPbn" />
-        </p>
+        <p v-if="!event.boards.length" class="card empty">{{ $t('tc.boardsAfterFirstRound') }}</p>
+        <template v-else>
+          <BoardStepper :key="group?.round" :boards="group?.boards ?? event.boards" :current="current" :to="boardLink"
+                        :label="(b) => String(tcAsPlayed(event!, b))" />
+          <p class="downloads">
+            <tc-pbn-button :label="$t('tc.downloadPbn')" :busy="downloading" @download="downloadPbn" />
+          </p>
+        </template>
         <p v-if="boardsState === 'error'" class="card empty">{{ $t('tc.error') }}</p>
         <tc-board-result v-for="b in boards" :key="b.number" :board="b" :event="event" :source="source" :is-followed="isFollowed" :follow-row="(r) => seats.sat(r, followed)" :room="seats.room" :jack="jack" />
       </div>
