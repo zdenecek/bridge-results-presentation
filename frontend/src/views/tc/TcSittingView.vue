@@ -56,7 +56,7 @@ watch(current, (r) => {
   if (r && source.value) document.title = `${t('tc.sittingOf', { n: r.round })} – ${source.value.title}`;
 }, { immediate: true });
 
-const start = computed(() => tcStartToday(current.value?.start ?? null));
+const start = computed(() => event.value?.startTimes.sitting ? tcStartToday(current.value?.start ?? null) : null);
 
 function sittingLink(round: number) {
   return { name: source.value!.routes.sitting, params: { ...source.value!.params, kolo: String(round) } };

@@ -46,7 +46,7 @@ const title = computed(() => source.value?.title ?? '');
 const subtitle = computed(() => {
   if (!current.value) return '';
   const head = t('tc.sittingOf', { n: current.value.round });
-  const start = tcStartToday(current.value.start);
+  const start = event.value?.startTimes.projector ? tcStartToday(current.value.start) : null;
   return start ? `${head} · ${t('tc.roundStart', { time: tcTime(start) })}` : head;
 });
 
