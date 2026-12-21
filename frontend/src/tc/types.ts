@@ -49,6 +49,8 @@ export interface TcEvent {
     boardsAsPlayed: number[];
     /** Teams: TC's butler rankings, by their index in `butler{n}`. */
     butlers: { name: string; pairwise: boolean }[];
+    /** Whether TC's director wants round start times on the seating and on its projector screen; older exports do not say. */
+    startTimes: { sitting: boolean; projector: boolean };
 }
 
 /** A penalty or bonus of the director, with the reason TC was given. */

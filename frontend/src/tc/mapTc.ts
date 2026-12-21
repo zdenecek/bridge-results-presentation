@@ -157,6 +157,10 @@ export function mapSettings(value: unknown): TcEvent {
         pbnHeader: typeof raw["PbnHeader"] === "string" && raw["PbnHeader"].trim() ? raw["PbnHeader"] : null,
         segmentTables: Array.isArray(raw["AvailableSegmentsTables"]) ? raw["AvailableSegmentsTables"].map(String) : [],
         butlers: list(raw["IndividualClassifications"]).map((c) => ({ name: str(c["Name"]), pairwise: c["Pairwise"] === true })),
+        startTimes: {
+            sitting: raw["SittingsShowStartTimes"] !== false,
+            projector: obj(raw["ProjectorSettings"])["RoundsStartTimesOnSittings"] !== false,
+        },
     };
 }
 
