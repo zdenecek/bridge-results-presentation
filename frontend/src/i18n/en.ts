@@ -127,6 +127,7 @@ const en: Messages = {
         roundWinnerPairs: "Winners of round {n} played on {date}",
         roundResults: "Round results",
         liveRound: "Round {n} is being played now",
+        liveEvent: "Being played now – {title}",
         liveRoundOf: "Round {n} is being played now – {title}",
         liveResults: "Live results",
         standings: "Standings",
