@@ -4,10 +4,9 @@
       <div class="results-hero">
         <h1>{{ $t('results.title') }} <span class="season">{{ seasonLabel(season) }}</span></h1>
         <div v-if="liveRounds.length" class="live-rounds">
-          <component :is="live.url ? 'router-link' : 'span'" v-for="live in liveRounds" :key="live.slug" class="live-round"
-                     :to="live.url ? { name: 'tc-prebor-round', params: { slug: live.slug, round: live.number } } : undefined">
-            <span class="live-text"><span class="dot" aria-hidden="true"></span>{{ $t('results.liveRoundOf', { n: live.number, title: live.title }) }}</span>
-            <span v-if="live.url" class="live-link">{{ $t('results.liveResults') }} ›</span>
+          <component :is="live.to ? 'router-link' : 'span'" v-for="live in liveRounds" :key="live.key" class="live-round" :to="live.to">
+            <span class="live-text"><span class="dot" aria-hidden="true"></span>{{ live.text }}</span>
+            <span v-if="live.to" class="live-link">{{ $t('results.liveResults') }} ›</span>
           </component>
         </div>
         <div v-if="page && season !== current" class="seasons" role="navigation" :aria-label="$t('results.seasons')">
@@ -47,9 +46,10 @@ import ResultsApi, { ResultsPage, ResultsSection, currentSeason, seasonLabel } f
 import ResultsSectionBlock from '@/components/results/ResultsSectionBlock.vue';
 import RegistrationPromo from '@/components/RegistrationPromo.vue';
 import { computed, provide, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { RouteLocationRaw, useRoute } from 'vue-router';
 import { language, t as tr } from '@/i18n';
 import { localName } from '@/i18n/names';
+import { isTcExportUrl } from '@/tc/useTcSource';
 
 const route = useRoute();
 const current = currentSeason();
@@ -58,13 +58,30 @@ const season = computed(() => String(route.params.season || current));
 provide('resultsSeason', season);
 const page = ref<ResultsPage>();
 const state = ref<'loading' | 'loaded' | 'error'>('loading');
-/** Rounds of přebory being played right now, linked at the top where everyone sees them first. */
+/** Přebor rounds and tournaments being played right now, linked at the top where everyone sees them first. */
 const liveRounds = computed(() => {
-  const found: { slug: string; title: string; number: number; url: string | null }[] = [];
+  const found: { key: string; text: string; to?: RouteLocationRaw }[] = [];
+  const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' });
   const visit = (section: ResultsSection) => {
+    const title = localName(language.value, section.title, section.title_en);
     const live = section.prebor?.liveRound;
     if (section.kind === 'prebor' && section.prebor && live) {
-      found.push({ slug: section.prebor.slug, title: localName(language.value, section.title, section.title_en), number: live.number, url: live.url });
+      found.push({
+        key: `p${section.prebor.slug}`,
+        text: tr('results.liveRoundOf', { n: live.number, title }),
+        to: live.url ? { name: 'tc-prebor-round', params: { slug: section.prebor.slug, round: live.number } } : undefined,
+      });
+    }
+    if (section.kind === 'events' && season.value === current) {
+      for (const e of section.events ?? []) {
+        if (!e.ongoing || e.date !== today || !isTcExportUrl(e.url)) continue;
+        const eventTitle = e.title ? localName(language.value, e.title, e.title_en) : null;
+        found.push({
+          key: `e${e.id}`,
+          text: tr('results.liveEvent', { title: [title, eventTitle].filter(Boolean).join(' – ') }),
+          to: { name: 'tc-event', params: { season: season.value, event: String(e.id) } },
+        });
+      }
     }
     section.children.forEach(visit);
   };

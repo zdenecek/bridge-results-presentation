@@ -125,6 +125,7 @@ const cs = {
         roundWinnerPairs: "Vítězem {n}. kola hraného {date} jsou dvojice",
         roundResults: "Výsledky kola",
         liveRound: "Právě se hraje {n}. kolo",
+        liveEvent: "Právě se hraje {title}",
         liveRoundOf: "Právě se hraje {n}. kolo – {title}",
         liveResults: "Průběžné výsledky",
         standings: "Celkové pořadí",
