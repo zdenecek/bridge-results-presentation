@@ -367,6 +367,7 @@ const en: Messages = {
         matchStatus: "{subtitle} · round {round}, table {table}",
         matchBoards: "Boards {boards}",
         showMatch: "Show the match board by board",
+        boardsAfterFirstRound: "Tournament Calculator publishes the boards once the first round is over.",
         boardsAfterRound: "Tournament Calculator publishes the boards of this round once it is over. So far only the match IMPs and VP are known.",
         matchNotPlayed: "The match has not been played yet.",
         noBoardsYet: "The boards of this match are not published yet.",
