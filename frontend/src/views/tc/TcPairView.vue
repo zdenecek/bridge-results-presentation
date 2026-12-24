@@ -73,7 +73,7 @@
           <tc-team-rounds v-if="event.kind === 'teams'" :history="history" :source="source" :progress="progress" :event="event" />
           <tc-pair-round v-for="round in history.rounds" v-else :key="`${round.session}-${round.round}`"
                          :round="round" :event="event" :source="source" :is-followed="isFollowed"
-                         :after="progress.get(round.round)" />
+                         :after="progress.get(round.round)" :load-board="(n) => tc!.board(n)" />
         </template>
       </div>
     </template>

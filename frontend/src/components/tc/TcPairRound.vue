@@ -18,7 +18,7 @@
       </span>
     </h3>
     <div class="table-scroll">
-      <table class="table">
+      <table class="table tc-deal-rows">
         <thead>
           <tr>
             <sort-th :sort="sort" col="board" class="num">{{ $t('common.board') }}</sort-th>
@@ -32,8 +32,14 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="b in sort.sorted.value" :key="b.board">
-            <td class="num"><router-link :to="boardLink(b.board)">{{ b.board }}</router-link></td>
+          <template v-for="b in sort.sorted.value" :key="b.board">
+          <tr class="board-row" :class="{ opened: opened.has(b.board) }" @click="toggle(b.board)">
+            <td class="num">
+              <button type="button" class="deal-toggle" :aria-expanded="opened.has(b.board)"
+                      :aria-label="$t('tc.showDeal', { n: b.board })" @click.stop="toggle(b.board)">
+                <span class="chevron" aria-hidden="true">›</span>{{ b.board }}
+              </button>
+            </td>
             <td class="muted optional">{{ b.side }}</td>
             <td>
               <span v-if="b.score.artificial" class="muted">{{ b.score.artificial }}</span>
@@ -49,6 +55,12 @@
             <td v-if="hasDatum" class="num muted optional">{{ b.datum ?? '' }}</td>
             <td class="num strong score">{{ formatTcBoardResult(event, b.result) }}<tc-bar v-if="event.scoring === 'mp'" :value="b.result" :max="100" /></td>
           </tr>
+          <tr v-if="opened.has(b.board)" class="deal-row">
+            <td :colspan="hasDatum ? 8 : 7">
+              <tc-inline-deal :board="b.board" :as-played="tcAsPlayed(event, b.board)" :load-board="loadBoard" :live="live" :link="boardLink(b.board)" />
+            </td>
+          </tr>
+          </template>
         </tbody>
       </table>
     </div>
@@ -56,18 +68,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import SortTh from '@/components/tc/SortTh.vue';
 import TcBar from '@/components/tc/TcBar.vue';
 import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
+import TcInlineDeal from '@/components/tc/TcInlineDeal.vue';
 import { formatNumber, t } from '@/i18n';
 import { formatContract, formatResult } from '@/model/Scoring';
-import { formatTcBoardResult, formatTcScore, tcAdjustmentsTitle } from '@/tc/format';
+import { formatTcBoardResult, formatTcScore, tcAdjustmentsTitle, tcAsPlayed } from '@/tc/format';
 import { contractRank } from '@/tc/follow';
 import { useSort } from '@/tc/useSort';
-import { TcEvent, TcHistoryBoard, TcHistoryRound, TcParticipant } from '@/tc/types';
+import { TcBoard, TcEvent, TcHistoryBoard, TcHistoryRound, TcParticipant } from '@/tc/types';
 import { TcSource } from '@/tc/useTcSource';
 import { TcStandingAfter } from '@/tc/progress';
 
@@ -78,7 +91,12 @@ const props = defineProps<{
   isFollowed: (p: TcParticipant) => boolean;
   /** Where the pair stood after this round. */
   after?: TcStandingAfter;
+  loadBoard: (board: number) => Promise<TcBoard>;
 }>();
+
+const opened = reactive(new Set<number>());
+const toggle = (board: number) => { if (!opened.delete(board)) opened.add(board); };
+const live = computed(() => !!props.event.rounds.find((r) => r.round === props.round.round)?.live);
 
 const placeText = computed(() => !props.after ? '' : props.after.place === props.after.placeTo
   ? String(props.after.place) : `${props.after.place}.–${props.after.placeTo}`);
