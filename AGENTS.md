@@ -242,7 +242,8 @@ U turnaje se po zadání adresy hned stáhnou výsledky přes `bavlnkaFetchResul
 1url.cz se rozbalí) a uloží se vítěz: dvojice jako jméno a příjmení, družstvo jménem z TC.
 Stránku, kterou neumíme přečíst, jde jen odkázat a vítěze napsat (`winner_override`).
 Soutěž, která ještě běží (liga), má `ongoing` a ukazuje, kdo vede. Turnaj s `ongoing`, dnešním datem
-a exportem z TC má nahoře odkaz na průběžné výsledky jako živé kolo přeboru. Denní úloha na `bavlnka/update`
+a exportem z TC má nahoře odkaz na průběžné výsledky jako živé kolo přeboru. Turnaj s exportem z TC má
+vlastní stránky na `/vysledky/{sezóna}/{složka exportu}` (`tcEventParam`), starší `/turnaj/{id}` se na ně přesměruje. Denní úloha na `bavlnka/update`
 nejdřív stáhne znovu běžící soutěže a nikdy nenačtené turnaje aktuální sezóny
 (`resultsRefreshRunning`, nejvýš 15 s), pak teprve hledá Bavlnky.
 Novou sezónu jde založit zkopírováním sekcí té předchozí. Stránka je domovská (`/`, starší

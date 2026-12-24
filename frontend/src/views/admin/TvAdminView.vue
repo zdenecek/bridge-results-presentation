@@ -35,7 +35,7 @@ import { computed, ref } from 'vue';
 import { RouteLocationRaw } from 'vue-router';
 import ResultsApi, { currentSeason, ResultsPage, ResultsSection } from '@/api/ResultsApi';
 import { formatDate } from '@/i18n';
-import { isTcExportUrl } from '@/tc/useTcSource';
+import { isTcExportUrl, tcEventParam } from '@/tc/useTcSource';
 import TcProjectorLinks from '@/views/admin/TcProjectorLinks.vue';
 
 type Item =
@@ -87,7 +87,7 @@ function itemsOf(s: ResultsSection): Item[] {
     items.push({
       kind: 'tc', key: `e${e.id}`, prefix: 'tc-event', results: s.kind !== 'bavlnka',
       label: [e.date ? formatDate(e.date) : '', e.title ?? ''].filter(Boolean).join(' · ') || s.title,
-      params: { season, event: String(e.id) },
+      params: { season, event: tcEventParam(e) },
     });
   }
   return items;

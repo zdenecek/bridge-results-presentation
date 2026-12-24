@@ -1,5 +1,5 @@
 import { onBeforeUnmount, reactive, ref, shallowRef, watch } from "vue";
-import { RouteLocationRaw, useRoute } from "vue-router";
+import { RouteLocationRaw, useRoute, useRouter } from "vue-router";
 import BavlnkaApi from "@/api/BavlnkaApi";
 import PreborApi from "@/api/PreborApi";
 import ResultsApi, { ResultsSection } from "@/api/ResultsApi";
@@ -107,8 +107,19 @@ export function isTcExportUrl(url: string | null | undefined): url is string {
 
 const pages = new Map<string, ReturnType<typeof ResultsApi.getPage>>();
 
-/** An event of a season's results page, such as the league, by its id. */
-async function resultsEvent(season: string, id: number): Promise<TcSource> {
+/** The export's folder name, such as `vanocni-skupinovka`, when it can stand in the address. */
+function tcFolder(url: string): string | null {
+    const folder = tcBase(url).split("/").filter(Boolean).pop()?.toLowerCase() ?? "";
+    return /^[a-z0-9][a-z0-9-]*$/.test(folder) && !/^\d+$/.test(folder) ? folder : null;
+}
+
+/** How a results-page event appears in our addresses: its export's folder name, else its id. */
+export function tcEventParam(event: { id: number; url: string | null }): string {
+    return (event.url && tcFolder(event.url)) || String(event.id);
+}
+
+/** An event of a season's results page, such as the league, by its folder name or id. */
+async function resultsEvent(season: string, key: string): Promise<TcSource> {
     let request = pages.get(season);
     if (!request) {
         request = ResultsApi.getPage(season);
@@ -119,13 +130,15 @@ async function resultsEvent(season: string, id: number): Promise<TcSource> {
     let found: { section: ResultsSection; event: NonNullable<ResultsSection["events"]>[number] } | undefined;
     const walk = (sections: ResultsSection[]) => {
         for (const section of sections) {
-            const event = section.events?.find((e) => e.id === id);
-            if (event) found = { section, event };
+            const event = section.events?.find((e) => /^\d+$/.test(key)
+                ? e.id === Number(key)
+                : isTcExportUrl(e.url) && tcFolder(e.url) === key);
+            if (event && !found) found = { section, event };
             walk(section.children);
         }
     };
     walk(page.sections);
-    if (!found || !isTcExportUrl(found.event.url)) throw new Error(`Event ${id} of ${season} has no Tournament Calculator results`);
+    if (!found || !isTcExportUrl(found.event.url)) throw new Error(`Event ${key} of ${season} has no Tournament Calculator results`);
     const { section, event } = found;
     const sectionTitle = localName(language.value, section.title, section.title_en);
     const eventTitle = event.title ? localName(language.value, event.title, event.title_en) : null;
@@ -135,7 +148,7 @@ async function resultsEvent(season: string, id: number): Promise<TcSource> {
         title: sectionTitle,
         subtitle: [eventTitle, event.date ? formatDate(event.date) : null].filter(Boolean).join(" · ") || season.replace("-", "/"),
         back: { to: back, label: t("common.allResults") },
-        params: { season, event: String(id) },
+        params: { season, event: tcEventParam(event) },
         routes: {
             standings: "tc-event", pair: "tc-event-pair", boards: "tc-event-boards", cross: "tc-event-cross",
             matches: "tc-event-matches", match: "tc-event-match", sitting: "tc-event-sitting", butler: "tc-event-butler",
@@ -147,7 +160,7 @@ async function resultsEvent(season: string, id: number): Promise<TcSource> {
 function sourceOf(params: Record<string, unknown>): Promise<TcSource> | undefined {
     if (params.slug && params.round) return preborRound(String(params.slug), Number(params.round));
     if (params.date) return bavlnka(String(params.date));
-    if (params.season && params.event) return resultsEvent(String(params.season), Number(params.event));
+    if (params.season && params.event) return resultsEvent(String(params.season), String(params.event));
     return undefined;
 }
 
@@ -157,6 +170,7 @@ function sourceOf(params: Record<string, unknown>): Promise<TcSource> | undefine
  */
 export function useTcSource(options: { poll?: boolean } = {}) {
     const route = useRoute();
+    const router = useRouter();
     const source = ref<TcSource>();
     const tc = shallowRef<TcExport>();
     const event = ref<TcEvent>();
@@ -198,6 +212,11 @@ export function useTcSource(options: { poll?: boolean } = {}) {
         state.value = "loading";
         try {
             const found = await request;
+            // An old `/turnaj/{id}` address shows the event's own address instead.
+            if (route.params.event && found.params.event && route.params.event !== found.params.event && route.name) {
+                router.replace({ name: route.name, params: { ...route.params, ...found.params }, query: route.query, hash: route.hash });
+                return;
+            }
             const loaded = tcExportFor(found.url);
             event.value = await loaded.event();
             source.value = found;

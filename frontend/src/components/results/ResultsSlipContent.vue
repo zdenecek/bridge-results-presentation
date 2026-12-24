@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { ResultsEvent, ResultsSection } from '@/api/ResultsApi';
 import { inject, Ref } from 'vue';
-import { isTcExportUrl } from '@/tc/useTcSource';
+import { isTcExportUrl, tcEventParam } from '@/tc/useTcSource';
 import ResultsEventRow from '@/components/results/ResultsEventRow.vue';
 import TournamentLeader from '@/components/results/TournamentLeader.vue';
 import WinnerNames from '@/components/results/WinnerNames.vue';
@@ -55,7 +55,7 @@ const resultsSeason = inject<Ref<string> | undefined>('resultsSeason', undefined
 /** An event exported from Tournament Calculator opens in our own pages. */
 function eventLink(event: ResultsEvent) {
   return resultsSeason?.value && isTcExportUrl(event.url)
-    ? { name: 'tc-event', params: { season: resultsSeason.value, event: String(event.id) } }
+    ? { name: 'tc-event', params: { season: resultsSeason.value, event: tcEventParam(event) } }
     : undefined;
 }
 </script>

@@ -49,7 +49,7 @@ import { computed, provide, ref, watch } from 'vue';
 import { RouteLocationRaw, useRoute } from 'vue-router';
 import { language, t as tr } from '@/i18n';
 import { localName } from '@/i18n/names';
-import { isTcExportUrl } from '@/tc/useTcSource';
+import { isTcExportUrl, tcEventParam } from '@/tc/useTcSource';
 
 const route = useRoute();
 const current = currentSeason();
@@ -79,7 +79,7 @@ const liveRounds = computed(() => {
         found.push({
           key: `e${e.id}`,
           text: tr('results.liveEvent', { title: [title, eventTitle].filter(Boolean).join(' – ') }),
-          to: { name: 'tc-event', params: { season: season.value, event: String(e.id) } },
+          to: { name: 'tc-event', params: { season: season.value, event: tcEventParam(e) } },
         });
       }
     }
