@@ -605,3 +605,53 @@
     max-width: 100%;
   }
 }
+
+/* A board row of a TC pair or match page that opens its deal underneath. */
+.results-page .tc-deal-rows {
+  .board-row {
+    cursor: pointer;
+  }
+
+  .board-row:hover td,
+  .board-row.opened td {
+    background: color-mix(in srgb, var(--felt) 6%, transparent);
+  }
+
+  .deal-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--felt);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .chevron {
+    display: inline-block;
+    width: 0.7em;
+    color: var(--ink-muted);
+    transition: transform 0.15s;
+  }
+
+  .deal-toggle[aria-expanded="true"] .chevron {
+    transform: rotate(90deg);
+  }
+
+  .deal-row > td {
+    padding: 10px 4px 16px;
+  }
+
+  /* The deal keeps to the screen's width instead of widening the table. */
+  @media (max-width: 640px) {
+    .deal-row .inline-deal {
+      position: sticky;
+      left: 0;
+      width: calc(100vw - 56px);
+      overflow-x: auto;
+    }
+  }
+}

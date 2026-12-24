@@ -3,7 +3,7 @@
     <p v-if="state === 'loading'" class="muted">{{ $t('tc.loading') }}</p>
     <p v-else-if="!rows.length" class="muted">{{ $t(!played ? 'tc.matchNotPlayed' : live ? 'tc.boardsAfterRound' : 'tc.noBoardsYet') }}</p>
     <div v-else class="table-scroll">
-      <table class="table">
+      <table class="table tc-deal-rows">
         <thead>
           <tr>
             <th class="num">{{ $t('common.board') }}</th>
@@ -16,8 +16,14 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in rows" :key="r.number">
-            <td class="num"><router-link :to="boardLink(r.number)">{{ r.number }}</router-link></td>
+          <template v-for="r in rows" :key="r.number">
+          <tr class="board-row" :class="{ opened: opened.has(r.number) }" @click="toggle(r.number)">
+            <td class="num">
+              <button type="button" class="deal-toggle" :aria-expanded="opened.has(r.number)"
+                      :aria-label="$t('tc.showDeal', { n: r.number })" @click.stop="toggle(r.number)">
+                <span class="chevron" aria-hidden="true">›</span>{{ r.number }}
+              </button>
+            </td>
             <td class="contract-cell">
               <span v-if="r.row.score?.artificial" class="muted">{{ r.row.score.artificial }}</span>
               <tc-weighted-score v-else-if="r.row.score?.weighted" :score="r.row.score" points />
@@ -34,6 +40,12 @@
             <td class="num" :class="{ strong: r.row.nsResult > 0 }">{{ imp(r.row.nsResult) }}</td>
             <td class="num optional" :class="{ strong: r.row.ewResult > 0 }">{{ imp(r.row.ewResult) }}</td>
           </tr>
+          <tr v-if="opened.has(r.number)" class="deal-row">
+            <td colspan="7">
+              <tc-inline-deal :board="r.number" :as-played="r.number" :load-board="loadBoard" :live="live" :link="boardLink(r.number)" />
+            </td>
+          </tr>
+          </template>
         </tbody>
         <tfoot>
           <tr>
@@ -48,9 +60,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, reactive, ref, shallowRef } from 'vue';
 import ContractPartial from '@/components/partial/ContractPartial.vue';
 import TcWeightedScore from '@/components/tc/TcWeightedScore.vue';
+import TcInlineDeal from '@/components/tc/TcInlineDeal.vue';
 import SuitPartial from '@/components/partial/SuitPartial.vue';
 import { formatNumber } from '@/i18n';
 import { formatContract, formatResult } from '@/model/Scoring';
@@ -75,6 +88,8 @@ const props = defineProps<{
 }>();
 
 const state = ref<'loading' | 'loaded'>('loading');
+const opened = reactive(new Set<number>());
+const toggle = (board: number) => { if (!opened.delete(board)) opened.add(board); };
 const played = computed(() => props.match.resultNs + props.match.resultEw > 0);
 type Line = { number: number; row: Pick<TcBoardRow, 'score' | 'nsResult' | 'ewResult'>; datum?: number };
 const rows = shallowRef<Line[]>([]);
