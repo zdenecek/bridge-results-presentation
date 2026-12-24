@@ -12,8 +12,8 @@
           <sort-th :sort="sort" col="ewScore" class="num wide-only">EW</sort-th>
           <sort-th :sort="sort" col="nsScore" class="num stacked">NS</sort-th>
           <sort-th :sort="sort" col="nsResult" class="num stacked">{{ unit }}</sort-th>
-          <sort-th :sort="sort" col="nsResult" class="num wide-only">{{ unit }} NS</sort-th>
-          <sort-th :sort="sort" col="ewResult" class="num wide-only">{{ unit }} EW</sort-th>
+          <sort-th :sort="sort" col="nsResult" class="num wide-only">{{ unit }}<br>NS</sort-th>
+          <sort-th :sort="sort" col="ewResult" class="num wide-only">{{ unit }}<br>EW</sort-th>
           <th v-if="jack"><span class="visually-hidden">{{ $t('tc.replay') }}</span></th>
         </tr>
       </thead>
@@ -171,6 +171,17 @@ function pairLink(pair: number) {
 </script>
 
 <style scoped>
+/* Tighter than other tables, so that both pairs' names fit on one line beside the deal. */
+.table.table-results {
+  font-size: 0.875rem;
+}
+
+.table.table-results th,
+.table.table-results td {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
 .muted {
   color: var(--ink-muted);
 }

@@ -92,8 +92,9 @@ const datum = computed(() => props.event.scoring === 'imp' ? tcDatum(props.board
 
 /* Beside the deal, as in skupinovky, the deal staying in view while the results scroll. */
 @media (min-width: 900px) {
-  .board-with-results {
+  .board-results .board-with-results {
     flex-wrap: nowrap;
+    column-gap: 24px;
   }
 
   .deal-side {
